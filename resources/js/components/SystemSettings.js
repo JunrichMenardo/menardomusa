@@ -1,0 +1,851 @@
+import React, { useEffect, useState } from "react";
+import "../../sass/SystemSettings.scss";
+import axios from 'axios';
+
+function SystemSettings() {
+    const [departments, setDepartments] = useState([]);
+    const [courses, setCourses] = useState([]);
+    const [years, setYears] = useState([]);
+    const [archivedStudents, setArchivedStudents] = useState([]);
+    const [archivedFaculties, setArchivedFaculties] = useState([]);
+    const [archivedCourses, setArchivedCourses] = useState([]);
+    const [archivedDepartments, setArchivedDepartments] = useState([]);
+    const [archivedYears, setArchivedYears] = useState([]);
+    const [archiveTab, setArchiveTab] = useState('students'); // 'students' | 'faculties'
+    const [activeTab, setActiveTab] = useState('courses'); // 'courses' | 'departments' | 'years' | 'archives'
+
+    // Department form states
+    const [deptName, setDeptName] = useState("");
+    const [deptCode, setDeptCode] = useState("");
+    const [deptErrors, setDeptErrors] = useState(null);
+
+    // Course form state
+    const [courseForm, setCourseForm] = useState({ name: "", code: "", department_id: "" });
+    const [courseErrors, setCourseErrors] = useState(null);
+
+    // Academic year form state
+        const [yearForm, setYearForm] = useState({ year: "", active: false });
+
+        // Modal visibility states for add forms
+        const [showDeptModal, setShowDeptModal] = useState(false);
+        const [showCourseModal, setShowCourseModal] = useState(false);
+        const [showYearModal, setShowYearModal] = useState(false);
+
+        // Search/filter states for each tab
+        const [coursesSearch, setCoursesSearch] = useState('');
+        const [departmentsSearch, setDepartmentsSearch] = useState('');
+        const [yearsSearch, setYearsSearch] = useState('');
+        const [archivesSearch, setArchivesSearch] = useState('');
+        // Editing states (null = creating)
+        const [editingCourseId, setEditingCourseId] = useState(null);
+        const [editingDeptId, setEditingDeptId] = useState(null);
+        const [editingYearId, setEditingYearId] = useState(null);
+
+        // Refs removed: no runtime underline required
+
+    // Fetch initial data
+    // Helper to call API endpoints with credentials and unified error handling
+    // No auth UI here (we're allowing unauthenticated access for dev)
+
+    const apiFetch = async (path, options = {}) => {
+        const headers = { Accept: 'application/json', ...(options.headers || {}) };
+        const token = localStorage.getItem('token');
+        if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
+
+        const method = (options.method || 'GET').toLowerCase();
+
+        try {
+            const axiosCfg = {
+                url: path,
+                method,
+                headers,
+                withCredentials: options.credentials === 'same-origin' || path === '/sanctum/csrf-cookie',
+            };
+            if (options.body) axiosCfg.data = options.body;
+            const res = await axios(axiosCfg);
+            return { status: res.status, ok: true, json: async () => res.data };
+        } catch (err) {
+            if (err.response) {
+                return { status: err.response.status, ok: false, json: async () => err.response.data };
+            }
+            throw err;
+        }
+    };
+
+    // extract data loading so it can be re-run after login
+    const loadData = async () => {
+        // Ensure CSRF cookie is set (Sanctum SPA flow) before making authenticated requests.
+        try {
+            await axios.get('/sanctum/csrf-cookie', { withCredentials: true });
+        } catch (err) {
+            console.warn('CSRF cookie fetch failed', err);
+        }
+
+        try {
+            const depRes = await apiFetch('/api/departments');
+            if (depRes.status === 401) return;
+            const deps = depRes.ok ? await depRes.json() : [];
+            setDepartments(deps);
+        } catch (err) {
+            console.error('Failed to fetch departments', err);
+        }
+
+        try {
+            const courseRes = await apiFetch('/api/courses');
+            if (courseRes.status === 401) return;
+            const cs = courseRes.ok ? await courseRes.json() : [];
+            setCourses(cs);
+        } catch (err) {
+            console.error('Failed to fetch courses', err);
+        }
+
+        try {
+            const yearRes = await apiFetch('/api/academic-years');
+            if (yearRes.status === 401) return;
+            const ys = yearRes.ok ? await yearRes.json() : [];
+            setYears(ys);
+        } catch (err) {
+            console.error('Failed to fetch academic years', err);
+        }
+
+        try {
+            const [aRes, afRes, acRes, adRes, ayRes] = await Promise.all([
+                apiFetch('/api/archive/students'),
+                apiFetch('/api/archive/faculties'),
+                apiFetch('/api/archive/courses'),
+                apiFetch('/api/archive/departments'),
+                apiFetch('/api/archive/academic-years')
+            ]);
+
+            if ([aRes, afRes, acRes, adRes, ayRes].some(r => r.status === 401)) return;
+
+            const as = aRes.ok ? await aRes.json() : [];
+            const afs = afRes.ok ? await afRes.json() : [];
+            const acs = acRes.ok ? await acRes.json() : [];
+            const ads = adRes.ok ? await adRes.json() : [];
+            const ays = ayRes.ok ? await ayRes.json() : [];
+            setArchivedStudents(as);
+            setArchivedFaculties(afs);
+            setArchivedCourses(acs);
+            setArchivedDepartments(ads);
+            setArchivedYears(ays);
+        } catch (err) {
+            console.error('Failed to fetch archived data', err);
+        }
+    };
+
+    useEffect(() => {
+        loadData();
+    }, []);
+
+        // Inject a runtime CSS override to aggressively disable any leftover
+        // gradient/underline pseudo-elements. This helps when a cached stylesheet
+        // or other bundle still defines an accent; the injected style has high
+        // specificity and !important flags to neutralize those accents at runtime.
+        useEffect(() => {
+            const id = 'systemsettings-override-style';
+            if (document.getElementById(id)) return;
+            const style = document.createElement('style');
+            style.id = id;
+            style.innerHTML = `
+                    /* Only remove moving underline for page-level top-tabs (System Settings)
+                       Leave archives nav pseudo-elements alone so their styling can render. */
+                    .page.system-settings .top-tabs .tabs-bar ul li .tab-btn.active::after,
+                    .page.system-settings .section .top-tabs .tabs-bar ul li .tab-btn.active::after,
+                    .page.system-settings .top-tabs .tabs-underline {
+                        display: none !important;
+                        background-image: none !important;
+                        background: transparent !important;
+                        box-shadow: none !important;
+                        height: 0 !important;
+                        opacity: 0 !important;
+                    }
+                `;
+            document.head.appendChild(style);
+            return () => { document.getElementById(id)?.remove(); };
+        }, []);
+
+    // position animated underline under the active tab
+    // Animated underline removed — styling now purely CSS-driven. No runtime measurement needed.
+
+    // Sync active tab with URL hash so tabs become real navigation (deep-linkable)
+    useEffect(() => {
+        const handleHash = () => {
+            const raw = window.location.hash.replace('#', '');
+            if (!raw) {
+                setActiveTab('courses');
+                return;
+            }
+
+            // Support hashes like "archives/students" or "archives/faculties"
+            if (raw.startsWith('archives')) {
+                setActiveTab('archives');
+                const parts = raw.split('/');
+                setArchiveTab(parts[1] || 'students');
+                return;
+            }
+
+            // For other tabs, validate and set
+            const allowed = ['courses', 'departments', 'years', 'archives'];
+            if (allowed.includes(raw)) {
+                setActiveTab(raw);
+            } else {
+                // unknown hash -> default
+                setActiveTab('courses');
+            }
+        };
+
+        // initialize from current hash
+        handleHash();
+
+        window.addEventListener('hashchange', handleHash);
+        return () => window.removeEventListener('hashchange', handleHash);
+    }, []);
+
+    const addDepartment = (e) => {
+        e && e.preventDefault && e.preventDefault();
+        (async () => {
+            setDeptErrors(null);
+            try {
+                let res;
+                if (editingDeptId) {
+                    res = await apiFetch(`/api/departments/${editingDeptId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: deptName, code: deptCode }),
+                    });
+                } else {
+                    res = await apiFetch('/api/departments', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: deptName, code: deptCode }),
+                    });
+                }
+
+                if (res.status === 401) {
+                    console.warn('Add department: Unauthenticated (401)');
+                    return;
+                }
+
+                const payload = res.ok ? await res.json() : await res.json().catch(() => null);
+                if (!res.ok) {
+                    if (res.status === 422 && payload?.errors) {
+                        setDeptErrors(payload.errors);
+                    } else {
+                        alert(payload?.message || 'Failed to add department.');
+                    }
+                    return;
+                }
+
+                // On success, append or replace then clear form
+                if (editingDeptId) {
+                    setDepartments(prev => prev.map(d => d.id === payload.id ? payload : d));
+                    setEditingDeptId(null);
+                } else {
+                    setDepartments(prev => [...prev, payload]);
+                }
+                setDeptName('');
+                setDeptCode('');
+                setShowDeptModal(false);
+            } catch (err) {
+                console.error('Add department error', err);
+            }
+        })();
+    };
+
+
+    // Add Course
+    const addCourse = (e) => {
+        e && e.preventDefault && e.preventDefault();
+        (async () => {
+            setCourseErrors(null);
+            try {
+                let res;
+                if (editingCourseId) {
+                    res = await apiFetch(`/api/courses/${editingCourseId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(courseForm),
+                    });
+                } else {
+                    res = await apiFetch('/api/courses', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(courseForm),
+                    });
+                }
+
+                if (res.status === 401) return;
+
+                const payload = res.ok ? await res.json() : await res.json().catch(() => null);
+                if (!res.ok) {
+                    console.error('Add course failed', res.status, payload);
+                    if (res.status === 422 && payload?.errors) {
+                        setCourseErrors(payload.errors);
+                    } else {
+                        alert(payload?.message || `Failed to add course (status ${res.status}). See console.`);
+                    }
+                    return;
+                }
+
+                if (editingCourseId) {
+                    setCourses(prev => prev.map(c => c.id === payload.id ? payload : c));
+                    setEditingCourseId(null);
+                } else {
+                    setCourses(prev => [...prev, payload]);
+                }
+                setCourseForm({ name: "", code: "", department_id: "" });
+                setShowCourseModal(false);
+            } catch (err) {
+                console.error('Add course error', err);
+            }
+        })();
+    };
+
+    // Add Academic Year
+    const addYear = (e) => {
+        e && e.preventDefault && e.preventDefault();
+            (async () => {
+                try {
+                    const payloadToSend = {
+                        year: yearForm.year,
+                        active: !!yearForm.active,
+                        start_year: yearForm.start || null,
+                        end_year: yearForm.end || null,
+                    };
+
+                    let res;
+                    if (editingYearId) {
+                        res = await apiFetch(`/api/academic-years/${editingYearId}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payloadToSend),
+                        });
+                    } else {
+                        res = await apiFetch('/api/academic-years', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payloadToSend),
+                        });
+                    }
+
+                    if (res.status === 401) return;
+
+                    const payload = res.ok ? await res.json() : await res.json().catch(() => null);
+                    if (!res.ok) {
+                        alert(payload?.message || `Failed to save academic year (status ${res.status}).`);
+                        return;
+                    }
+
+                    if (editingYearId) {
+                        setYears(prev => prev.map(y => y.id === payload.id ? payload : y));
+                        setEditingYearId(null);
+                    } else {
+                        setYears(prev => [...prev, payload]);
+                    }
+
+                    setYearForm({ year: "", active: false });
+                    setShowYearModal(false);
+                } catch (err) {
+                    console.error('Add year error', err);
+                }
+            })();
+    };
+
+    // Restore item (students, faculties, courses, departments, years)
+    const restoreItem = async (type, id) => {
+        let path;
+        switch (type) {
+            case 'students': path = `/api/archive/students/restore/${id}`; break;
+            case 'faculties': path = `/api/archive/faculties/restore/${id}`; break;
+            case 'courses': path = `/api/archive/courses/restore/${id}`; break;
+            case 'departments': path = `/api/archive/departments/restore/${id}`; break;
+            case 'years': path = `/api/archive/academic-years/restore/${id}`; break;
+            default: return;
+        }
+
+        try {
+            const res = await apiFetch(path, { method: 'POST', credentials: 'same-origin' });
+            if (!res.ok) throw new Error('Restore failed');
+            // Refresh data to reflect restored item
+            await loadData();
+        } catch (err) {
+            console.error(err);
+            alert('Failed to restore item. See console for details.');
+        }
+    };
+
+    // Edit handlers (open modal and prefill)
+    const startEditCourse = async (course) => {
+        setEditingCourseId(course.id);
+        setCourseForm({ name: course.name, code: course.code, department_id: course.department_id || '' });
+        setShowCourseModal(true);
+    };
+
+    const startEditDept = async (dept) => {
+        setEditingDeptId(dept.id);
+        setDeptName(dept.name);
+        setDeptCode(dept.code);
+        setShowDeptModal(true);
+    };
+
+    const startEditYear = async (y) => {
+        setEditingYearId(y.id);
+        setYearForm({ year: y.year, active: !!y.active, start: y.start_year || '', end: y.end_year || '' });
+        setShowYearModal(true);
+    };
+
+    // Delete handlers
+    const deleteCourse = async (id) => {
+        if (!confirm('Delete this course? This cannot be undone.')) return;
+        try {
+            const res = await apiFetch(`/api/courses/${id}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Delete failed');
+            setCourses(prev => prev.filter(c => c.id !== id));
+        } catch (err) {
+            console.error(err);
+            alert('Failed to delete course. See console.');
+        }
+    };
+
+    const deleteDept = async (id) => {
+        if (!confirm('Delete this department? This cannot be undone.')) return;
+        try {
+            const res = await apiFetch(`/api/departments/${id}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Delete failed');
+            setDepartments(prev => prev.filter(d => d.id !== id));
+        } catch (err) {
+            console.error(err);
+            alert('Failed to delete department. See console.');
+        }
+    };
+
+    const deleteYear = async (id) => {
+        if (!confirm('Delete this academic year? This cannot be undone.')) return;
+        try {
+            const res = await apiFetch(`/api/academic-years/${id}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Delete failed');
+            setYears(prev => prev.filter(y => y.id !== id));
+        } catch (err) {
+            console.error(err);
+            alert('Failed to delete academic year. See console.');
+        }
+    };
+
+    // Archive handlers for entities without specialized archive endpoints
+    const archiveEntity = async (type, id) => {
+        if (!confirm('Archive this item?')) return;
+        try {
+            let path;
+            switch (type) {
+                case 'students': path = `/api/archive/students/${id}`; break;
+                case 'faculties': path = `/api/archive/faculties/${id}`; break;
+                case 'courses': path = `/api/archive/courses/${id}`; break;
+                case 'departments': path = `/api/archive/departments/${id}`; break;
+                case 'years': path = `/api/archive/academic-years/${id}`; break;
+                default: throw new Error('Unknown type');
+            }
+
+            const res = await apiFetch(path, { method: 'POST' });
+            if (!res.ok) throw new Error('Archive failed');
+            // Refresh lists to reflect changes
+            await loadData();
+        } catch (err) {
+            console.error(err);
+            alert('Failed to archive item. See console.');
+        }
+    };
+
+    return (
+        <div className="page system-settings">
+                        <div className="settings-header">
+                                <h2>System Settings</h2>
+                        </div>
+
+                        {/* Page-level top tabs: pill strip above the table */}
+                        <div className="top-tabs">
+                            <div className="tabs-strip">
+                                <div className="tabs-wrapper">
+                                    <div className="tabs-bar" role="tablist">
+                                        <ul>
+                                            <li>
+                                                <button
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={activeTab === 'courses'}
+                                                    className={`tab-btn ${activeTab === 'courses' ? 'active' : ''}`}
+                                                    onClick={() => { window.location.hash = 'courses'; setActiveTab('courses'); }}
+                                                >
+                                                    Courses
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={activeTab === 'departments'}
+                                                    className={`tab-btn ${activeTab === 'departments' ? 'active' : ''}`}
+                                                    onClick={() => { window.location.hash = 'departments'; setActiveTab('departments'); }}
+                                                >
+                                                    Departments
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={activeTab === 'years'}
+                                                    className={`tab-btn ${activeTab === 'years' ? 'active' : ''}`}
+                                                    onClick={() => { window.location.hash = 'years'; setActiveTab('years'); }}
+                                                >
+                                                    Academic Years
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={activeTab === 'archives'}
+                                                    className={`tab-btn ${activeTab === 'archives' ? 'active' : ''}`}
+                                                    onClick={() => { window.location.hash = 'archives/students'; setActiveTab('archives'); setArchiveTab('students'); }}
+                                                >
+                                                    Archives
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                                        <div className="tabs-actions">
+                                                            {/* actions area intentionally left blank (removed Add button) */}
+                                                        </div>
+                                </div>
+                                {/* underline removed */}
+                            </div>
+                        </div>
+            {/* Courses Tab */}
+            {activeTab === 'courses' && (
+                <div className="section">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <h3>Courses</h3>
+                        <div>
+                            <input type="search" placeholder="Search courses..." value={coursesSearch} onChange={(e) => setCoursesSearch(e.target.value)} style={{ marginRight: 8 }} />
+                            <button className="primary" onClick={() => setShowCourseModal(true)}>+ Add Course</button>
+                        </div>
+                    </div>
+
+                    {courseErrors && (
+                        <div className="form-errors">
+                            {Object.entries(courseErrors).map(([k, v]) => (
+                                <div key={k} className="error">{k}: {v.join(', ')}</div>
+                            ))}
+                        </div>
+                    )}
+
+                    <table>
+                        <thead><tr><th>#</th><th>Course</th><th>Department</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            {courses.filter(c => `${c.name} ${c.code} ${c.department?.name || ''}`.toLowerCase().includes(coursesSearch.toLowerCase())).map((c, i) => (
+                                <tr key={c.id}>
+                                    <td>{i + 1}</td>
+                                    <td>{c.name}</td>
+                                    <td>{c.department?.name} ({c.department?.code})</td>
+                                    <td>
+                                        <button className="icon" onClick={() => startEditCourse(c)}>✎</button>
+                                        <button className="icon" onClick={() => deleteCourse(c.id)}>Delete</button>
+                                        <button className="icon" onClick={() => archiveEntity('courses', c.id)}>Archive</button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                    {/* Course Modal */}
+                    {showCourseModal && (
+                        <div className="modal-overlay">
+                            <div className="modal">
+                                <div className="modal-header">
+                                    <h4>Add Course</h4>
+                                    <button className="close" onClick={() => setShowCourseModal(false)}>×</button>
+                                </div>
+                                <div className="modal-body">
+                                    <form onSubmit={addCourse}>
+                                        <input type="text" placeholder="Course Name" value={courseForm.name} onChange={(e) => setCourseForm({ ...courseForm, name: e.target.value })} required />
+                                        <input type="text" placeholder="Course Code" value={courseForm.code} onChange={(e) => setCourseForm({ ...courseForm, code: e.target.value })} required />
+                                        <select value={courseForm.department_id} onChange={(e) => setCourseForm({ ...courseForm, department_id: e.target.value })} required>
+                                            <option value="">Select Department</option>
+                                            {departments.map(d => <option key={d.id} value={d.id}>{d.name} ({d.code})</option>)}
+                                        </select>
+                                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                                            <button type="button" className="btn-cancel" onClick={() => setShowCourseModal(false)}>Cancel</button>
+                                            <button type="submit" className="primary">Add Course</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Departments Tab */}
+            {activeTab === 'departments' && (
+                <div className="section">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <h3>Departments</h3>
+                        <div>
+                            <input type="search" placeholder="Search departments..." value={departmentsSearch} onChange={(e) => setDepartmentsSearch(e.target.value)} style={{ marginRight: 8 }} />
+                            <button className="primary" onClick={() => setShowDeptModal(true)}>+ Add Department</button>
+                        </div>
+                    </div>
+
+                    {deptErrors && (
+                        <div className="form-errors">
+                            {Object.entries(deptErrors).map(([k, v]) => (
+                                <div key={k} className="error">{k}: {v.join(', ')}</div>
+                            ))}
+                        </div>
+                    )}
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Department</th>
+                                <th>Code</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {departments.filter(d => `${d.name} ${d.code}`.toLowerCase().includes(departmentsSearch.toLowerCase())).map((d, i) => (
+                                <tr key={d.id}>
+                                    <td>{i + 1}</td>
+                                    <td>{d.name}</td>
+                                    <td>{d.code}</td>
+                                    <td>
+                                        <button className="icon" onClick={() => startEditDept(d)}>✎</button>
+                                        <button className="icon" onClick={() => deleteDept(d.id)}>Delete</button>
+                                        <button className="icon" onClick={() => archiveEntity('departments', d.id)}>Archive</button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                    {/* Dept Modal */}
+                    {showDeptModal && (
+                        <div className="modal-overlay">
+                            <div className="modal">
+                                <div className="modal-header">
+                                    <h4>Add Department</h4>
+                                    <button className="close" onClick={() => setShowDeptModal(false)}>×</button>
+                                </div>
+                                <div className="modal-body">
+                                    <form onSubmit={addDepartment}>
+                                        <input type="text" placeholder="Department Name" value={deptName} onChange={(e) => setDeptName(e.target.value)} required />
+                                        <input type="text" placeholder="Department Code" value={deptCode} onChange={(e) => setDeptCode(e.target.value)} required />
+                                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                                            <button type="button" className="btn-cancel" onClick={() => setShowDeptModal(false)}>Cancel</button>
+                                            <button type="submit" className="primary">Add Department</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Academic Years Tab */}
+            {activeTab === 'years' && (
+                <div className="section">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <h3>Academic Year Management</h3>
+                        <div>
+                            <input type="search" placeholder="Search years..." value={yearsSearch} onChange={(e) => setYearsSearch(e.target.value)} style={{ marginRight: 8 }} />
+                            <button className="primary" onClick={() => setShowYearModal(true)}>+ Add Academic Year</button>
+                        </div>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Academic Year</th>
+                                <th>Start Year</th>
+                                <th>End Year</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {years.filter(y => `${y.year}`.toLowerCase().includes(yearsSearch.toLowerCase())).map((y, i) => (
+                                <tr key={y.id}>
+                                    <td>{y.year}</td>
+                                    <td>{y.start_year || y.year?.split('-')?.[0]?.trim() || ''}</td>
+                                    <td>{y.end_year || y.year?.split('-')?.[1]?.trim() || ''}</td>
+                                    <td>{new Date(y.created_at).toLocaleDateString()}</td>
+                                    <td>
+                                        <button className="icon" onClick={() => startEditYear(y)}>✎</button>
+                                        <button className="icon" onClick={() => deleteYear(y.id)}>Delete</button>
+                                        <button className="icon" onClick={() => archiveEntity('years', y.id)}>Archive</button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                    {/* Year Modal */}
+                    {showYearModal && (
+                        <div className="modal-overlay">
+                            <div className="modal">
+                                <div className="modal-header">
+                                    <h4>Add Academic Year</h4>
+                                    <button className="close" onClick={() => setShowYearModal(false)}>×</button>
+                                </div>
+                                <div className="modal-body">
+                                    <form onSubmit={addYear}>
+                                        <input type="text" placeholder="e.g. 2024 - 2025" value={yearForm.year} onChange={(e) => setYearForm({ ...yearForm, year: e.target.value })} required />
+                                        <input type="text" placeholder="Start Year" value={yearForm.start || ''} onChange={(e) => setYearForm({ ...yearForm, start: e.target.value })} />
+                                        <input type="text" placeholder="End Year" value={yearForm.end || ''} onChange={(e) => setYearForm({ ...yearForm, end: e.target.value })} />
+                                        <label style={{ display: 'block', marginTop: 8 }}><input type="checkbox" checked={yearForm.active} onChange={(e) => setYearForm({ ...yearForm, active: e.target.checked })} /> Active</label>
+                                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+                                            <button type="button" className="btn-cancel" onClick={() => setShowYearModal(false)}>Cancel</button>
+                                            <button type="submit" className="primary">Add Academic Year</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Archives Tab */}
+            {activeTab === 'archives' && (
+                <div className="section">
+                    <h3>Archives</h3>
+                    <div className="archives-layout" style={{ display: 'flex', gap: 16, alignItems: 'flex-start', marginBottom: 8 }}>
+                        <aside style={{ width: 220 }}>
+                            <nav className="modern-nav vertical" aria-label="Archives navigation">
+                                <ul className="nav-list">
+                                    <li className="nav-item">
+                                        <button type="button" role="tab" aria-selected={archiveTab === 'students'} className={`nav-link tab-btn ${archiveTab === 'students' ? 'active' : ''}`} onClick={() => { window.location.hash = 'archives/students'; setArchiveTab('students'); }}>Students</button>
+                                    </li>
+                                    <li className="nav-item">
+                                        <button type="button" role="tab" aria-selected={archiveTab === 'faculties'} className={`nav-link tab-btn ${archiveTab === 'faculties' ? 'active' : ''}`} onClick={() => { window.location.hash = 'archives/faculties'; setArchiveTab('faculties'); }}>Faculties</button>
+                                    </li>
+                                    <li className="nav-item">
+                                        <button type="button" role="tab" aria-selected={archiveTab === 'courses'} className={`nav-link tab-btn ${archiveTab === 'courses' ? 'active' : ''}`} onClick={() => { window.location.hash = 'archives/courses'; setArchiveTab('courses'); }}>Courses</button>
+                                    </li>
+                                    <li className="nav-item">
+                                        <button type="button" role="tab" aria-selected={archiveTab === 'departments'} className={`nav-link tab-btn ${archiveTab === 'departments' ? 'active' : ''}`} onClick={() => { window.location.hash = 'archives/departments'; setArchiveTab('departments'); }}>Departments</button>
+                                    </li>
+                                    <li className="nav-item">
+                                        <button type="button" role="tab" aria-selected={archiveTab === 'years'} className={`nav-link tab-btn ${archiveTab === 'years' ? 'active' : ''}`} onClick={() => { window.location.hash = 'archives/years'; setArchiveTab('years'); }}>Academic Years</button>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </aside>
+
+                        <div style={{ flex: 1 }}>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+                                <input className="search-long" type="search" placeholder="Search archives..." value={archivesSearch} onChange={(e) => setArchivesSearch(e.target.value)} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {archiveTab === 'students' && (
+                        <table>
+                            <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Action</th></tr></thead>
+                            <tbody>
+                                {archivedStudents.filter(s => `${s.name} ${s.email}`.toLowerCase().includes(archivesSearch.toLowerCase())).map((s, i) => (
+                                    <tr key={s.id}>
+                                        <td>{i + 1}</td>
+                                        <td>{s.name}</td>
+                                        <td>{s.email}</td>
+                                        <td>
+                                            <button onClick={() => restoreItem('students', s.id)} className="restore-btn">Restore</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+
+                    {archiveTab === 'faculties' && (
+                        <table>
+                            <thead><tr><th>#</th><th>Name</th><th>Position</th><th>Action</th></tr></thead>
+                            <tbody>
+                                {archivedFaculties.filter(f => `${f.name} ${f.position}`.toLowerCase().includes(archivesSearch.toLowerCase())).map((f, i) => (
+                                    <tr key={f.id}>
+                                        <td>{i + 1}</td>
+                                        <td>{f.name}</td>
+                                        <td>{f.position}</td>
+                                        <td>
+                                            <button onClick={() => restoreItem('faculties', f.id)} className="restore-btn">Restore</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                    {archiveTab === 'courses' && (
+                        <table>
+                            <thead><tr><th>#</th><th>Course</th><th>Code</th><th>Action</th></tr></thead>
+                            <tbody>
+                                {archivedCourses.filter(c => `${c.name} ${c.code}`.toLowerCase().includes(archivesSearch.toLowerCase())).map((c, i) => (
+                                    <tr key={c.id}>
+                                        <td>{i + 1}</td>
+                                        <td>{c.name}</td>
+                                        <td>{c.code}</td>
+                                        <td>
+                                            <button onClick={() => restoreItem('courses', c.id)} className="restore-btn">Restore</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+
+                    {archiveTab === 'departments' && (
+                        <table>
+                            <thead><tr><th>#</th><th>Department</th><th>Code</th><th>Action</th></tr></thead>
+                            <tbody>
+                                {archivedDepartments.filter(d => `${d.name} ${d.code}`.toLowerCase().includes(archivesSearch.toLowerCase())).map((d, i) => (
+                                    <tr key={d.id}>
+                                        <td>{i + 1}</td>
+                                        <td>{d.name}</td>
+                                        <td>{d.code}</td>
+                                        <td>
+                                            <button onClick={() => restoreItem('departments', d.id)} className="restore-btn">Restore</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+
+                    {archiveTab === 'years' && (
+                        <table>
+                            <thead><tr><th>#</th><th>Academic Year</th><th>Start</th><th>End</th><th>Action</th></tr></thead>
+                            <tbody>
+                                {archivedYears.filter(y => `${y.year}`.toLowerCase().includes(archivesSearch.toLowerCase())).map((y, i) => (
+                                    <tr key={y.id}>
+                                        <td>{i + 1}</td>
+                                        <td>{y.year}</td>
+                                        <td>{y.start_year || ''}</td>
+                                        <td>{y.end_year || ''}</td>
+                                        <td>
+                                            <button onClick={() => restoreItem('years', y.id)} className="restore-btn">Restore</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+export default SystemSettings;

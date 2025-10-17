@@ -1,0 +1,710 @@
+.page.system-settings {
+  padding: 20px;
+
+  /* full-width band behind the page heading and top tabs */
+  position: relative;
+
+  &::before {
+    content: "";
+    /* fixed so it always spans the viewport edges and avoids layout padding artifacts */
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 96px; /* cover heading + tabs comfortably */
+    /* lighter/neutral band to match the white design */
+    background: var(--settings-band, #f3f4f6);
+    border-radius: 0;
+    z-index: 50; /* sit behind the nav and heading */
+    box-shadow: inset 0 -1px 0 rgba(255,255,255,0.02);
+    pointer-events: none; /* don't block clicks on the nav */
+  }
+
+  /* Responsive header layout:
+     - On wide viewports: title on the left, nav on the right (single row).
+     - On narrow viewports: stack nav above the title for better touch support.
+  */
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+
+  h2 { margin: 0; font-size: 24px; font-weight: 700; z-index: 999; color: #111827; }
+
+  /* modern-nav sits to the right on wide screens */
+  > .modern-nav { margin-left: auto; display: flex; align-items: center; z-index: 999; }
+
+  /* On wide viewports, keep the header on a single row and ensure the nav
+     doesn't expand to full width (it previously used width:100%). This
+     makes the nav sit to the right of the title. */
+  @media (min-width: 900px) {
+    flex-wrap: nowrap; /* prevent wrapping between title and nav */
+    > .modern-nav { width: auto !important; }
+    h2 { flex: 0 0 auto; }
+  }
+
+  /* sections should start below the header row */
+  > .section { flex-basis: 100%; }
+
+  @media (max-width: 720px) {
+    /* small screens: nav stacks above the heading and content */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    > .modern-nav { order: 0; margin-left: 0; justify-content: center; }
+    h2 { order: 1; padding-left: 0; }
+    > .section { order: 2; }
+  }
+
+  /* Top-tabs alignment above the band */
+  .top-tabs .tabs-strip {
+    position: relative;
+    z-index: 999; /* above the fixed band */
+    /* remove its own background to allow the band to be the visible surface */
+    background: transparent;
+  }
+
+  .modern-nav .nav-list {
+    padding: 0; /* ensure no inner padding creates gutters */
+    margin: 0; /* keep it centered but flush with the bar */
+  }
+
+  /* Scoped header container to control alignment without fighting global rules */
+  .settings-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+
+  h2 { margin: 0; color: #111827; }
+
+    /* keep nav compact and to the right on wide screens */
+    .modern-nav { margin-left: auto; width: auto; display: flex; justify-content: flex-end; }
+  }
+
+  .section {
+    background: #fff;
+    padding: 20px;
+    margin: 18px 0 40px 0; /* space from the top tabs band */
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+
+    h3 {
+      margin-bottom: 15px;
+      font-size: 18px;
+      color: #2c3e50;
+    }
+    .form-inline {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+
+      input, select {
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        flex: 1;
+      }
+
+      button {
+        padding: 8px 14px;
+        background: #27ae60;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+
+        &:hover {
+          background: #219150;
+        }
+      }
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+
+    .modal {
+      background: #fff;
+      width: 640px;
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h4 { margin: 0; }
+
+    .modal-header .close {
+      background: transparent;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .modal-body input[type="text"], .modal-body input[type="search"], .modal-body select {
+      padding: 10px;
+      border: 1px solid #e6e9ec;
+      border-radius: 6px;
+      width: 100%;
+    }
+
+    .btn-cancel {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* Top tabs inside .section */
+    .top-tabs {
+      .tabs-strip {
+        width: 100vw;
+        position: relative;
+        left: 50%;
+        right: 50%;
+        margin-left: -50vw;
+        margin-right: -50vw;
+        /* pale neutral band visible behind the centered pill tabs */
+        background: transparent; /* page-level band shows; keep transparent here */
+        padding: 12px 0; /* slightly tighter */
+        box-shadow: none;
+      }
+
+      .tabs-wrapper {
+        max-width: 1100px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+      }
+
+      /* new lighter tabs bar that looks like a pale rounded strip */
+      .tabs-bar {
+        /* visual tuning variables */
+        --tab-padding-y: 8px;
+        --tab-padding-x: 18px;
+        --tab-font-size: 14px;
+        --tab-radius: 999px;
+        --tab-bg: #f8f9fa;
+        --tab-border: #ececec;
+        --pill-shadow: 0 10px 26px rgba(15,23,42,0.06);
+
+        flex: 1;
+        display: flex;
+        align-items: center;
+        position: relative;
+        padding: 8px 12px;
+        background: var(--tab-bg);
+        border-radius: var(--tab-radius); /* pill container */
+        border: 1px solid var(--tab-border);
+        overflow: visible;
+        box-shadow: none;
+      }
+
+      .tabs-bar ul {
+        display: flex;
+        gap: 16px;
+        margin: 0;
+        padding: 6px 8px;
+        list-style: none;
+        align-items: center;
+        position: relative;
+        /* Force horizontal layout, remove bullets and default list spacing */
+        > li { list-style: none; }
+      }
+
+  .tabs-bar ul li { flex: initial; position: relative; z-index: 1; display: inline-flex; }
+
+      .tabs-bar ul li .tab-btn {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        display: inline-block;
+        text-align: center;
+        padding: 10px 26px;
+        border-radius: calc(var(--tab-radius) - 8px);
+        cursor: pointer;
+        color: #0b2b3a; /* dark but warm */
+        font-weight: 700;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        line-height: 1;
+        font-size: var(--tab-font-size);
+        letter-spacing: 0.2px;
+        position: relative;
+        transition: transform .12s ease, box-shadow .18s ease, background .22s ease, color .16s ease;
+        white-space: nowrap; /* prevent labels from wrapping */
+      }
+
+      /* remove the underline indicator; active state is a white pill */
+      .tabs-bar ul li .tab-btn::after { display: none; }
+
+      /* hover and active states */
+      /* hover and active states (strict white/grey palette) */
+      .tabs-bar ul li .tab-btn:hover { background: #f3f4f6; color: #0b2b3a; transform: translateY(-1px); }
+
+      .tabs-bar ul li .tab-btn.active {
+        background: #ffffff; /* white pill */
+        color: #111827; /* dark label */
+        box-shadow: 0 6px 14px rgba(2,6,23,0.06);
+        transform: translateY(-1px);
+        border: 1px solid #e6e9ec;
+      }
+
+      /* hide inner accent for active pill (remove blue-green gradient) */
+      .tabs-bar ul li .tab-btn.active::after { display: none; }
+
+      .tabs-bar::after { display: none; }
+
+      .tabs-actions { margin-left: 12px; }
+
+      @media (max-width: 720px) {
+        .tabs-wrapper { flex-direction: column; align-items: stretch; gap: 10px; }
+        .tabs-bar { padding: 6px; }
+        .tabs-bar ul { flex-wrap: wrap; gap: 8px; }
+        /* When wrapping occurs (mobile), hide the moving underline to avoid misplacement */
+        .tabs-underline { display: none; }
+      }
+    }
+
+    .primary {
+      /* make primary button fit neutral palette for this page */
+      background: #4b5557;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 0 6px 14px rgba(2,6,23,0.06);
+    }
+
+    input[type="search"] { padding: 8px 10px; border: 1px solid #e6e9ec; border-radius: 6px; }
+
+    .icon { background: #ffffff; border: 1px solid #ddd; padding: 6px 8px; border-radius: 6px; margin-right: 6px; cursor: pointer; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+
+      th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+      th { background: #f4f4f4; }
+      tr:nth-child(even) { background: #fafafa; }
+    }
+
+    .restore-btn {
+      padding: 6px 12px;
+      background: #4b5557; /* neutral grey */
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+
+      &:hover { background: #3f4749; }
+    }
+  }
+}
+
+/* Page-level top-tabs variant for when .top-tabs is rendered at page root */
+.page.system-settings .top-tabs { width: 100%; }
+.page.system-settings .top-tabs .tabs-bar { position: relative; }
+.page.system-settings .top-tabs .tabs-underline { display: none; }
+
+/* Ensure horizontal layout when .top-tabs is at page root (outside .section) */
+.page.system-settings .top-tabs .tabs-strip {
+  width: 100vw;
+  position: relative;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
+  background: transparent; /* use the new band instead */
+  padding: 14px 0;
+  box-shadow: none;
+}
+
+.page.system-settings .top-tabs .tabs-wrapper {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between; /* keep actions area available on the right */
+  padding: 0 16px;
+}
+
+.page.system-settings .top-tabs .tabs-bar {
+  /* match the lightweight pale rounded strip used inside sections */
+  flex: 1;
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding: 10px 12px;
+  background: #f8f9fa; /* very light gray */
+  border-radius: 999px;
+  border: 1px solid #ececec;
+  overflow: visible;
+}
+
+.page.system-settings .top-tabs .tabs-bar ul {
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 6px 8px;
+  list-style: none;
+  align-items: stretch;
+  position: relative;
+}
+
+.page.system-settings .top-tabs .tabs-bar ul > li { list-style: none; }
+.page.system-settings .top-tabs .tabs-bar ul li { flex: 1 1 0; position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; }
+.page.system-settings .top-tabs .tabs-bar ul li .tab-btn { white-space: nowrap; display: inline-block; }
+
+      /* Strong layout to match the screenshot: evenly distributed tabs with centered labels */
+      .page.system-settings .top-tabs .tabs-bar ul li { padding: 6px 10px; }
+      .page.system-settings .top-tabs .tabs-bar ul li .tab-btn { display: inline-block; }
+
+      /* Inactive tab appearance */
+      .page.system-settings .top-tabs .tabs-bar ul li .tab-btn { color: #374151; background: transparent; padding: 8px 6px; border-radius: 999px; border: 1px solid rgba(16,24,32,0.06); }
+
+      /* Active pill: larger and centered like the reference */
+      .page.system-settings .top-tabs .tabs-bar ul li .tab-btn.active {
+        background: #ffffff;
+        min-width: 160px; /* larger pill width */
+        padding: 10px 30px;
+        color: #0b2b3a;
+        box-shadow: 0 8px 22px rgba(11,35,48,0.06);
+        border: none;
+      }
+
+      /* Make the outer band a little taller so the pill sits comfortably */
+      .page.system-settings .top-tabs .tabs-strip { padding: 18px 0; }
+
+@media (max-width: 720px) {
+  .page.system-settings .top-tabs .tabs-wrapper { flex-direction: column; align-items: stretch; gap: 10px; }
+  .page.system-settings .top-tabs .tabs-bar { padding: 6px; }
+  .page.system-settings .top-tabs .tabs-bar ul { flex-wrap: wrap; gap: 8px; }
+  .page.system-settings .top-tabs .tabs-underline { display: none; }
+}
+
+/* Modern horizontal nav (for System Settings) */
+.modern-nav {
+  display: flex;
+  justify-content: center;
+  padding: 12px 8px;
+  width: 100%;
+  /* restore: top-level modern-nav should match the sidebar color (don't change top navigation) */
+  background: var(--sidebar-color, #2c3e50);
+  border-radius: 8px;
+}
+
+.modern-nav .nav-list {
+  display: inline-flex; /* keep the group as a tight inline block */
+  gap: 0; /* buttons touch */
+  align-items: stretch;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0; /* remove inner padding so edges meet */
+  list-style: none;
+  justify-content: center;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modern-nav .nav-item { display: inline-flex; flex: 0 1 auto; margin: 0; }
+
+
+.modern-nav .nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 12px 20px;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 0;
+  transition: color .12s ease, background .12s ease;
+  --nav-bg: var(--sidebar-color, #2c3e50);
+  --nav-bg-hover: #162029;
+  /* use a neutral charcoal for active states (avoid blue/green tones) */
+  --nav-bg-active: #4b5557;
+  /* make links transparent so the whole bar reads as one surface */
+  background: transparent;
+  margin: 0; /* ensure no margins between links */
+}
+
+.modern-nav .nav-link:hover {
+  color: #ffffff; /* keep text white */
+  background: var(--nav-bg-hover, #162029);
+}
+
+.modern-nav .nav-link:focus { outline: none; }
+
+/* shared underline for hover/active (use white to match neutral palette) */
+.modern-nav .nav-link::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 6px;
+  background: #ffffff; /* neutral white underline */
+  transform-origin: center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform .28s cubic-bezier(.22,.9,.32,1), opacity .18s ease;
+  pointer-events: none;
+}
+
+.modern-nav .nav-link:hover::after,
+.modern-nav .nav-link:focus::after,
+.modern-nav .nav-link.active::after { transform: scaleX(1); opacity: 1; }
+
+.modern-nav .nav-link.active { color: #ffffff; font-weight: 700; /* keep active slightly lifted */ background: var(--nav-bg-active, #24303a); border-radius: 6px; }
+
+/* Make the group look attached: round the outside corners only */
+.modern-nav .nav-item:first-child .nav-link { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.modern-nav .nav-item:last-child .nav-link { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+
+/* add a subtle divider between items to hint the segments without gaps */
+.modern-nav .nav-item + .nav-item .nav-link { /* remove visible seam by matching separator to background */
+  box-shadow: none;
+  border-left: 1px solid rgba(0,0,0,0.06); /* subtle separator matching dark background */
+}
+
+/* remove any leftover gaps on hover/active */
+.modern-nav .nav-link:hover,
+.modern-nav .nav-link:active,
+.modern-nav .nav-link.active { margin: 0; transform: none; box-shadow: none; }
+
+@media (max-width: 640px) {
+  .modern-nav .nav-list { gap: 12px; }
+  .modern-nav .nav-link { padding: 8px 12px; font-size: 14px; }
+  .modern-nav .nav-link::after { bottom: 5px; height: 3px; left: 10%; right: 10%; }
+}
+
+/* Archives-specific variant: when `.modern-nav` is used with `.vertical` inside the Archives aside
+   we want a flush horizontal bar appearance (no boxed container) that matches the sidebar color.
+   This does not affect the top-level System Settings nav. */
+.archives-layout .modern-nav.vertical {
+  display: flex;
+  flex-direction: column; /* vertical in DOM for accessibility; visually a horizontal group inside aside */
+  gap: 0;
+  padding: 0;
+  width: 220px; /* aside width; adjust as needed */
+  background: transparent; /* aside provides the surrounding surface */
+}
+
+
+.archives-layout .modern-nav.vertical .nav-list {
+  display: flex; /* render items horizontally within the aside to appear as a horizontal strip */
+  flex-direction: row;
+  gap: 0; /* flush buttons: no gap so no background strip is visible */
+  width: 100%;
+  margin: 0;
+  padding: 0; /* remove padding so nav-list surface is transparent */
+  list-style: none;
+  justify-content: flex-start;
+  /* make the container transparent so only the buttons show */
+  background: transparent;
+  border-radius: 0; /* no separate rounded surface behind buttons */
+  /* reveal all items horizontally — no sliding/overflow */
+  overflow-x: visible !important;
+  white-space: nowrap; /* keep items on a single line */
+}
+
+/* buttons: filled blocks sitting on the darker strip */
+.archives-layout .modern-nav.vertical .nav-link {
+  color: #fff;
+  padding: 10px 14px;
+  font-size: 14px;
+  border-radius: 0; /* make buttons touch flush by default */
+  background: var(--sidebar-color, #2c3e50);
+  box-shadow: none;
+  transition: transform .12s ease, box-shadow .15s ease, background .18s ease;
+}
+
+/* Theme the archives bar as a neutral pale/grey rounded strip with segmented buttons
+   (light variant). This variant is scoped only to the archives area so it doesn't
+   affect the System Settings top-tabs. */
+.archives-layout .modern-nav.vertical {
+  display: inline-flex;
+  flex-direction: row; /* visually horizontal */
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  /* outer strip: very light gray to match the white/grey design */
+  background: #f3f4f6;
+  width: auto; /* let it size to content */
+}
+
+.archives-layout .modern-nav.vertical .nav-list {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+}
+
+.archives-layout .modern-nav.vertical .nav-item { margin: 0; }
+
+.archives-layout .modern-nav.vertical .nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* inactive tab background: mid gray on light strip */
+  background: #e6e9ec;
+  color: #374151; /* dark gray text for contrast */
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 600;
+  border: 1px solid rgba(15,23,42,0.06);
+  position: relative; /* allow pseudo element positioning */
+  z-index: 1;
+}
+
+/* left-most active pill: white with dark text and slight inset shadow */
+.archives-layout .modern-nav.vertical .nav-item:first-child .nav-link.active {
+  background: #ffffff !important;
+  color: #111827 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 8px 20px rgba(2,6,23,0.06) !important;
+  border-radius: 6px !important;
+  /* smaller lift to match other buttons' hover effect */
+  transform: translateY(-2px);
+  padding: 10px 20px !important;
+  z-index: 3 !important;
+}
+
+/* inactive items: slightly translucent to match screenshot */
+.archives-layout .modern-nav.vertical .nav-link:not(.active) {
+  opacity: 0.95;
+}
+
+/* (removed accidental suppression here so archive underline styling below can take effect) */
+
+/* Add the small dark rounded connector under the active pill to mimic the screenshot.
+   We'll apply it only to the first child active element and position it slightly left so
+   it appears like a small rounded block connecting the pill to the dark background. */
+.archives-layout .modern-nav.vertical .nav-item:first-child .nav-link.active::before {
+  /* connector hidden: keep selector for markup compatibility but do not render */
+  content: "";
+  display: none;
+}
+
+/* Ensure the active pill renders above the connector */
+.archives-layout .modern-nav.vertical .nav-item:first-child .nav-link.active { position: relative; z-index: 2; }
+
+/* Tweak spacing to match screenshot where the pill is flush to left edge of group */
+.archives-layout .modern-nav.vertical { padding-left: 6px; }
+
+/* slight negative gap so the connector visually overlaps the following item */
+.archives-layout .modern-nav.vertical .nav-item + .nav-item { margin-left: -8px; }
+
+/* round the outermost buttons so the group reads as a single segmented control */
+.archives-layout .modern-nav.vertical .nav-item:first-child .nav-link { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.archives-layout .modern-nav.vertical .nav-item:last-child .nav-link { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+
+.archives-layout .modern-nav.vertical .nav-link.active {
+  /* Active (non-first items): use slightly darker gray to read on the pale strip */
+  background: #dbe1e6;
+  color: #0b2b3a;
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.06);
+}
+
+.archives-layout .modern-nav.vertical .nav-link:hover {
+  transform: translateY(-2px);
+}
+
+/* make the underline for archives white and slightly thicker than the default gradient */
+.archives-layout .modern-nav.vertical .nav-link::after {
+  /* override the global underline used by .modern-nav */
+  left: 12%;
+  right: 12%;
+  bottom: 8px;
+  height: 3px;
+  background: #ffffff;
+  border-radius: 3px;
+  transform-origin: center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform .22s cubic-bezier(.22,.9,.32,1), opacity .16s ease;
+}
+
+.archives-layout .modern-nav.vertical .nav-link:hover::after,
+.archives-layout .modern-nav.vertical .nav-link.active::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+@media (max-width: 880px) {
+  .archives-layout .modern-nav.vertical { width: auto; }
+  .archives-layout .modern-nav.vertical .nav-list { justify-content: center; }
+}
+
+/* Strong, scoped override to ensure the active archives tab is visible even if the
+   app loads a cached stylesheet or a later rule has equal specificity. This is
+   intentionally scoped to the exact markup used in `SystemSettings.js`. */
+.archives-layout .modern-nav.vertical .nav-list .nav-item:not(:first-child) .nav-link.tab-btn.active {
+  /* Strong override for non-first items: ensure these active tabs use a neutral
+     grey background (first-child keeps the white lifted pill defined earlier). */
+  background: #4b5557 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12) !important;
+}
+
+/* Final, high-specificity layout override: ensure header is single-row on wide
+   screens and the modern-nav sits to the right of the page title. Placed at
+   the end to guarantee it wins over earlier rules. */
+@media (min-width: 900px) {
+  /* For System Settings we want the title above the tabs and the tabs
+     to span the page width. Prevent forcing a single-row layout here. */
+  .page.system-settings {
+    display: block !important;
+  }
+
+  .page.system-settings > h2 {
+    margin: 0 !important;
+    color: #111827 !important; /* ensure dark title on the pale band */
+  }
+
+  /* If a .modern-nav exists as a sibling, do not force it to float right here; keep default flow. */
+  .page.system-settings > .modern-nav {
+    width: auto !important;
+    margin-left: 0 !important;
+    display: block !important;
+  }
+}
+

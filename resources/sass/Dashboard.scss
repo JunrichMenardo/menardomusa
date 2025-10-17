@@ -1,0 +1,155 @@
+.page.dashboard {
+  padding: 20px;
+
+  h2 {
+    margin-bottom: 20px;
+    font-size: 24px;
+    font-weight: bold;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-start;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      border: 1px solid transparent;
+      text-align: left;
+
+      /* left accent area (thicker but still subtle) */
+      position: relative;
+      overflow: visible;
+      padding-left: 24px; /* nudge content further left so icon/title sit well on the tint */
+      /* ensure card content renders above the tinted ::before */
+      > * { position: relative; z-index: 1; }
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 64px; /* slightly wider tint (~64px) */
+        border-top-left-radius: 10px;
+        border-bottom-left-radius: 10px;
+        background: linear-gradient(90deg, rgba(0,0,0,0.12), rgba(0,0,0,0)); /* base placeholder */
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      div {
+        &:first-child { font-size: 20px; }
+        &:nth-child(2) { font-weight: 600; }
+      }
+
+      .count {
+        margin-top: 6px;
+        font-size: 18px;
+        font-weight: 800; /* stronger weight */
+        color: #1f2d36; /* darker neutral for legibility */
+      }
+    }
+  }
+
+  /* Color theming to match chart palette */
+  /* stronger visual mapping: clearer accents, higher-tint opacity and darker count/title colors */
+  /* Per-card tint applied through the ::before thicker area and matching subtle gradient background */
+  .card--students {
+    &::before { background: linear-gradient(90deg, rgba(46,204,113,0.42), rgba(46,204,113,0.20)); }
+    background: linear-gradient(90deg, rgba(46,204,113,0.10), rgba(255,255,255,0));
+    border: 1px solid rgba(46,204,113,0.06);
+    .count { color: #0f6b41; /* balanced darker green */ }
+    div:first-child { color: #0d4f2f; font-weight: 700; }
+  }
+
+  .card--departments {
+    &::before { background: linear-gradient(90deg, rgba(52,152,219,0.42), rgba(52,152,219,0.20)); }
+    background: linear-gradient(90deg, rgba(52,152,219,0.10), rgba(255,255,255,0));
+    border: 1px solid rgba(52,152,219,0.06);
+    .count { color: #144f87; /* balanced darker blue */ }
+    div:first-child { color: #0f3f6f; font-weight: 700; }
+  }
+
+  .card--courses {
+    &::before { background: linear-gradient(90deg, rgba(155,89,182,0.42), rgba(155,89,182,0.20)); }
+    background: linear-gradient(90deg, rgba(155,89,182,0.10), rgba(255,255,255,0));
+    border: 1px solid rgba(155,89,182,0.06);
+    .count { color: #4b2b63; /* balanced darker purple */ }
+    div:first-child { color: #3b234f; font-weight: 700; }
+  }
+
+  .card--faculties {
+    &::before { background: linear-gradient(90deg, rgba(231,76,60,0.42), rgba(231,76,60,0.20)); }
+    background: linear-gradient(90deg, rgba(231,76,60,0.10), rgba(255,255,255,0));
+    border: 1px solid rgba(231,76,60,0.06);
+    .count { color: #9c3528; /* balanced darker red */ }
+    div:first-child { color: #6a2219; font-weight: 700; }
+  }
+
+  .chart-container {
+    background: #fff;
+    padding: 18px;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
+  }
+
+  /* Modal / list styles for interactive bar details */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+  }
+
+  .modal {
+    width: 90%;
+    max-width: 720px;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+
+  .modal-body {
+    padding: 12px 16px;
+    max-height: 60vh;
+    overflow: auto;
+
+    .list-plain {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+
+      li {
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(0,0,0,0.04);
+      }
+    }
+  }
+
+  .close {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+  }
+}

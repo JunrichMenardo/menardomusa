@@ -1,0 +1,79 @@
+/* Sidebar styles for left column layout */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 220px;
+  background: var(--sidebar-color, #2c3e50);
+  color: #fff;
+  padding: 20px;
+  box-sizing: border-box;
+  overflow: auto;
+  z-index: 1000;
+
+  &-title, .sidebar-title {
+    font-weight: bold;
+    font-size: 1.05rem;
+    margin: 0 0 6px 0;
+  }
+
+  &-subtitle, .sidebar-subtitle {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.85);
+    margin: 0 0 12px 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: block;
+
+    li {
+      margin: 6px 0;
+
+      a {
+        color: #fff;
+        text-decoration: none;
+        display: block;
+        padding: 8px 10px;
+        border-radius: 6px;
+        transition: background 0.15s ease;
+
+        &:hover {
+          background: rgba(0,0,0,0.06);
+          text-decoration: none;
+        }
+      }
+
+      &.active a {
+        background: rgba(0,0,0,0.12);
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+/* Shift main content to the right so it doesn't sit under the sidebar.
+   The project uses .page as the main container (seen in SystemSettings.js). */
+.page {
+  margin-left: 240px; /* gives some breathing room beside the 220px sidebar */
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* Responsive: collapse sidebar on small screens */
+@media (max-width: 768px) {
+  .sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .page {
+    margin-left: 0;
+    padding: 12px;
+  }
+}

@@ -1,0 +1,363 @@
+/* Global reset */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f9;
+  color: #333;
+}
+
+/* Design tokens / CSS variables */
+:root {
+  --sidebar-color: #2c3e50;
+}
+
+/* Navbar */
+.navbar {
+  background: transparent; /* neutral by default */
+  padding: 8px 16px;
+  width: 100%;
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  z-index: 999;
+}
+.navbar .navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  gap: 12px;
+}
+.navbar .brand {
+  flex: 0 0 auto;
+  font-weight: bold;
+}
+.navbar .nav-links {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  align-items: center;
+}
+.navbar .nav-links a, .navbar .nav-links button {
+  background: none;
+  border: none;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+}
+.navbar .nav-search {
+  flex: 0 0 240px;
+  display: flex;
+  justify-content: flex-end;
+}
+.navbar .nav-search input[type=search] {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  box-sizing: border-box;
+}
+
+/* Responsive tweaks */
+@media (max-width: 880px) {
+  .navbar .nav-links {
+    gap: 10px;
+  }
+  .navbar .nav-search {
+    flex-basis: 160px;
+  }
+}
+@media (max-width: 640px) {
+  .navbar .nav-links {
+    display: none;
+  }
+  .navbar .nav-search {
+    flex-basis: 120px;
+  }
+}
+/* Layout */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+.layout .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 220px;
+  height: 100vh;
+  background: #2c3e50;
+  color: #fff;
+  padding: 32px 20px 20px 20px;
+  box-shadow: 2px 0 8px rgba(44, 62, 80, 0.08);
+  z-index: 100;
+}
+.layout .sidebar .sidebar-title {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.layout .sidebar .sidebar-subtitle {
+  font-size: 0.95rem;
+  color: #bfc9d1;
+  margin-bottom: 18px;
+}
+.layout .sidebar ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.layout .sidebar li {
+  margin-bottom: 16px;
+}
+.layout .sidebar li a {
+  color: #fff;
+  text-decoration: none;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.2s;
+}
+.layout .sidebar li a:hover {
+  color: #f1c40f;
+}
+.layout .sidebar li.active a {
+  color: #f1c40f;
+  font-weight: bold;
+}
+.layout .content {
+  flex: 1;
+  padding: 32px 32px 32px 32px;
+  background: #f5f6fa;
+  margin-left: 220px;
+  min-height: 100vh;
+  transition: margin-left 0.2s;
+}
+
+/* Dashboard */
+.page.dashboard {
+  padding: 20px;
+}
+.page.dashboard h2 {
+  margin-bottom: 20px;
+  font-size: 24px;
+  font-weight: bold;
+}
+.page.dashboard .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+}
+.page.dashboard .card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* Faculty Profiles */
+.page.faculty-profiles {
+  padding: 20px;
+}
+.page.faculty-profiles h2 {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+.page.faculty-profiles form {
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+.page.faculty-profiles form input, .page.faculty-profiles form select, .page.faculty-profiles form button {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+.page.faculty-profiles form button {
+  background: #007bff;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+.page.faculty-profiles form button:hover {
+  background: #0056b3;
+}
+.page.faculty-profiles table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+.page.faculty-profiles table th, .page.faculty-profiles table td {
+  padding: 10px;
+  border: 1px solid #ddd;
+}
+.page.faculty-profiles table th {
+  background: #f4f4f4;
+}
+
+/* Student Profiles */
+.page.student-profiles {
+  padding: 20px;
+}
+.page.student-profiles h2 {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+.page.student-profiles form {
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+.page.student-profiles form input, .page.student-profiles form select, .page.student-profiles form button {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+.page.student-profiles form button {
+  background: #28a745;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+.page.student-profiles form button:hover {
+  background: #1e7e34;
+}
+.page.student-profiles table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+.page.student-profiles table th, .page.student-profiles table td {
+  padding: 10px;
+  border: 1px solid #ddd;
+}
+.page.student-profiles table th {
+  background: #f4f4f4;
+}
+
+/* System Settings (Departments, Courses, Academic Years, Archives) */
+.page.system-settings {
+  padding: 20px;
+}
+.page.system-settings h2 {
+  margin-bottom: 20px;
+  font-size: 24px;
+  font-weight: bold;
+}
+.page.system-settings .section {
+  background: #fff;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+.page.system-settings .section h3 {
+  margin-bottom: 15px;
+  font-size: 18px;
+  color: #2c3e50;
+}
+.page.system-settings .section .form-inline {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.page.system-settings .section .form-inline input, .page.system-settings .section .form-inline select {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  flex: 1;
+}
+.page.system-settings .section .form-inline button {
+  padding: 8px 14px;
+  background: #27ae60;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+.page.system-settings .section .form-inline button:hover {
+  background: #219150;
+}
+.page.system-settings .section table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.page.system-settings .section table th, .page.system-settings .section table td {
+  border: 1px solid #ddd;
+  padding: 10px;
+  text-align: left;
+}
+.page.system-settings .section table th {
+  background: #f4f4f4;
+}
+.page.system-settings .section table tr:nth-child(even) {
+  background: #fafafa;
+}
+
+/* MyProfile */
+.page.my-profile {
+  padding: 20px;
+}
+.page.my-profile h2 {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+.page.my-profile .profile-card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  max-width: 600px;
+}
+.page.my-profile .profile-card label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: bold;
+}
+.page.my-profile .profile-card input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+.page.my-profile .profile-card button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.page.my-profile .profile-card button.save {
+  background: #007bff;
+  color: #fff;
+}
+.page.my-profile .profile-card button.save:hover {
+  background: #0056b3;
+}
+.page.my-profile .profile-card button.password {
+  background: #e67e22;
+  color: #fff;
+}
+.page.my-profile .profile-card button.password:hover {
+  background: #ca6f1e;
+}
