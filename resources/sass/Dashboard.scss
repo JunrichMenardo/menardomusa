@@ -1,111 +1,470 @@
+// Modern dashboard styling tuned to the provided screenshot.
 .page.dashboard {
-  padding: 20px;
+  padding: 24px;
+  // subtle ambient background within dashboard area only
+  background: linear-gradient(180deg, #f6f9fc 0%, #fbfdff 100%);
 
-  h2 {
-    margin-bottom: 20px;
-    font-size: 24px;
-    font-weight: bold;
+  .page-header {
+    margin-bottom: 24px;
+
+    h2 {
+      margin: 0 0 4px 0;
+      font-size: 24px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #64748b;
+      font-size: 14px;
+    }
   }
 
+  // Top statistic cards
   .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 12px;
-    margin-bottom: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
 
     .card {
       background: #fff;
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: 16px;
+      padding: 24px;
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-      align-items: flex-start;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-      border: 1px solid transparent;
-      text-align: left;
-
-      /* left accent area (thicker but still subtle) */
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 25px rgba(0, 0, 0, 0.05);
       position: relative;
-      overflow: visible;
-      padding-left: 24px; /* nudge content further left so icon/title sit well on the tint */
-      /* ensure card content renders above the tinted ::before */
-      > * { position: relative; z-index: 1; }
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 64px; /* slightly wider tint (~64px) */
-        border-top-left-radius: 10px;
-        border-bottom-left-radius: 10px;
-        background: linear-gradient(90deg, rgba(0,0,0,0.12), rgba(0,0,0,0)); /* base placeholder */
-        pointer-events: none;
-        z-index: 0;
+      overflow: hidden;
+      min-height: 140px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 30px rgba(0, 0, 0, 0.08);
       }
 
-      div {
-        &:first-child { font-size: 20px; }
-        &:nth-child(2) { font-weight: 600; }
+      .card-content {
+        flex: 1;
+      }
+
+      .card-title {
+        font-size: 15px;
+        font-weight: 500;
+        color: #64748b;
+        margin-bottom: 4px;
+      }
+
+      .card-subtitle {
+        font-size: 13px;
+        color: #94a3b8;
+        margin-top: 4px;
       }
 
       .count {
-        margin-top: 6px;
-        font-size: 18px;
-        font-weight: 800; /* stronger weight */
-        color: #1f2d36; /* darker neutral for legibility */
+        font-size: 32px;
+        font-weight: 600;
+        color: #1e293b;
+        line-height: 1.2;
+      }
+
+      .card-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        margin-left: 16px;
+        background: rgba(0, 0, 0, 0.04);
       }
     }
   }
 
-  /* Color theming to match chart palette */
-  /* stronger visual mapping: clearer accents, higher-tint opacity and darker count/title colors */
-  /* Per-card tint applied through the ::before thicker area and matching subtle gradient background */
+  // Exact colors from the reference design
   .card--students {
-    &::before { background: linear-gradient(90deg, rgba(46,204,113,0.42), rgba(46,204,113,0.20)); }
-    background: linear-gradient(90deg, rgba(46,204,113,0.10), rgba(255,255,255,0));
-    border: 1px solid rgba(46,204,113,0.06);
-    .count { color: #0f6b41; /* balanced darker green */ }
-    div:first-child { color: #0d4f2f; font-weight: 700; }
+    background: #1a73e8;
+    .card-title, .card-subtitle, .count { color: #fff; }
+    .card-icon { 
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
   }
 
-  .card--departments {
-    &::before { background: linear-gradient(90deg, rgba(52,152,219,0.42), rgba(52,152,219,0.20)); }
-    background: linear-gradient(90deg, rgba(52,152,219,0.10), rgba(255,255,255,0));
-    border: 1px solid rgba(52,152,219,0.06);
-    .count { color: #144f87; /* balanced darker blue */ }
-    div:first-child { color: #0f3f6f; font-weight: 700; }
+  .card--faculty {
+    background: #00c38a;
+    .card-title, .card-subtitle, .count { color: #fff; }
+    .card-icon { 
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
   }
 
   .card--courses {
-    &::before { background: linear-gradient(90deg, rgba(155,89,182,0.42), rgba(155,89,182,0.20)); }
-    background: linear-gradient(90deg, rgba(155,89,182,0.10), rgba(255,255,255,0));
-    border: 1px solid rgba(155,89,182,0.06);
-    .count { color: #4b2b63; /* balanced darker purple */ }
-    div:first-child { color: #3b234f; font-weight: 700; }
+    background: #ff6b00;
+    .card-title, .card-subtitle, .count { color: #fff; }
+    .card-icon { 
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
   }
 
-  .card--faculties {
-    &::before { background: linear-gradient(90deg, rgba(231,76,60,0.42), rgba(231,76,60,0.20)); }
-    background: linear-gradient(90deg, rgba(231,76,60,0.10), rgba(255,255,255,0));
-    border: 1px solid rgba(231,76,60,0.06);
-    .count { color: #9c3528; /* balanced darker red */ }
-    div:first-child { color: #6a2219; font-weight: 700; }
+  .card--departments {
+    background: #8e44ef;
+    .card-title, .card-subtitle, .count { color: #fff; }
+    .card-icon { 
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
   }
 
+  // Main chart area card
   .chart-container {
     background: #fff;
-    padding: 18px;
-    border-radius: 12px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    margin-top: 24px;
+    margin-bottom: 24px;
+
+    h3 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1e293b;
+      margin: 0 0 20px 0;
+    }
+
+    .chart-header {
+      margin-bottom: 24px;
+
+      .chart-title {
+        margin-bottom: 16px;
+        h3 {
+          font-size: 16px;
+          font-weight: 600;
+          color: #1e293b;
+          margin: 0;
+        }
+      }
+
+      .chart-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+      }
+
+      .metric {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        transition: transform 0.2s ease;
+
+        &:hover {
+          transform: translateY(-1px);
+        }
+
+        .metric-icon {
+          width: 36px;
+          height: 36px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 8px;
+          font-size: 18px;
+          flex-shrink: 0;
+        }
+
+        .metric-label {
+          flex: 1;
+          font-size: 14px;
+          font-weight: 500;
+          color: #475569;
+        }
+
+        .metric-value {
+          font-size: 16px;
+          font-weight: 600;
+          color: #1e293b;
+        }
+
+        // Color variations
+        &--students {
+          .metric-icon {
+            background: rgba(26, 115, 232, 0.1);
+            color: #1a73e8;
+          }
+        }
+
+        &--engineering {
+          .metric-icon {
+            background: rgba(0, 195, 138, 0.1);
+            color: #00c38a;
+          }
+        }
+
+        &--arts {
+          .metric-icon {
+            background: rgba(255, 107, 0, 0.1);
+            color: #ff6b00;
+          }
+        }
+
+        &--business {
+          .metric-icon {
+            background: rgba(142, 68, 239, 0.1);
+            color: #8e44ef;
+          }
+        }
+      }
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .chart-section {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+      h3 {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1e293b;
+        margin: 0 0 20px 0;
+      }
+    }
+
+    .chart-main {
+      height: 300px;
+    }
+
+    .chart-detail {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-top: 24px;
+
+      .bar-chart {
+        height: 360px;
+      }
+
+      .pie-chart {
+        height: 360px;
+      }
+    }
+
+    .pie-chart {
+      width: 420px;
+      height: 420px;
+    }
+
+    .bar-chart {
+      width: 520px;
+      height: 380px;
+    }
+
+    .year-selector {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .year-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .year-select {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.1);
+      background: #fff;
+      font-size: 14px;
+    }
+
+    .status-loading {
+      color: #666;
+    }
+
+    .status-error {
+      color: crimson;
+    }
+
+    // Totals summary section
+    .totals-summary {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-chip {
+      border: 1px solid rgba(0,0,0,0.08);
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+      &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      }
+    }
+
+    .chip-label {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .chip-count {
+      font-weight: 700;
+      font-size: 16px;
+    }
+  }
+
+  // Recent activity block with modern styling
+  .recent-activities {
+    margin-top: 20px;
+    padding: 20px;
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid rgba(0,0,0,0.06);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+
+    h3 {
+      margin: 0 0 16px 0;
+      font-size: 18px;
+      color: #1e293b;
+    }
+
+    .no-activity {
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .activity-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .activity-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.02);
+      transition: background-color 0.15s ease;
+
+      &:hover {
+        background: rgba(0,0,0,0.03);
+      }
+    }
+
+    .activity-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .activity-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .activity-title {
+      font-size: 14px;
+      margin-bottom: 2px;
+
+      strong {
+        font-weight: 600;
+        color: #1e293b;
+      }
+    }
+
+    .activity-model {
+      color: #64748b;
+      margin-left: 4px;
+    }
+
+    .activity-meta {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .activity-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 8px 28px rgba(16,42,67,0.04);
+      border: 1px solid rgba(15,23,42,0.03);
+
+      h4 { margin: 0 0 12px 0; font-size: 16px; color: #213547; }
+
+      ul { list-style: none; margin: 0; padding: 0; display: grid; row-gap: 14px; }
+
+      li { display: flex; gap: 12px; align-items: center; }
+
+      // avatar circle column - override inline backgrounds if present (use !important to ensure visible styling)
+      li > div:first-child {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: #fff !important;
+        background: linear-gradient(135deg,#a78bfa,#7c3aed) !important;
+        flex: 0 0 44px;
+        box-shadow: 0 6px 18px rgba(12,32,63,0.06);
+      }
+
+      // alternate avatar color for the right column (faculty) using :nth-child on the parent card
+      &:nth-child(2) li > div:first-child { background: linear-gradient(135deg,#34d399,#10b981) !important; }
+
+      li > div:nth-child(2) { flex: 1; }
+
+      .badge {
+        background: #f1f5f9;
+        color: #334155;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+    }
   }
 
   /* Modal / list styles for interactive bar details */
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.45);
+    background: rgba(10, 20, 30, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -113,25 +472,25 @@
   }
 
   .modal {
-    width: 90%;
-    max-width: 720px;
+    width: 92%;
+    max-width: 820px;
     background: #fff;
-    border-radius: 10px;
+    border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    box-shadow: 0 18px 60px rgba(12,32,63,0.2);
   }
 
   .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 16px;
-    border-bottom: 1px solid rgba(0,0,0,0.06);
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(15,23,42,0.04);
   }
 
   .modal-body {
-    padding: 12px 16px;
-    max-height: 60vh;
+    padding: 14px 18px;
+    max-height: 64vh;
     overflow: auto;
 
     .list-plain {
@@ -140,8 +499,11 @@
       padding: 0;
 
       li {
-        padding: 8px 0;
-        border-bottom: 1px solid rgba(0,0,0,0.04);
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(15,23,42,0.03);
+        display: flex;
+        gap: 12px;
+        align-items: center;
       }
     }
   }
@@ -151,5 +513,17 @@
     border: none;
     font-size: 20px;
     cursor: pointer;
+  }
+
+  // responsive adjustments
+  @media (max-width: 1100px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .recent-activities { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    padding: 14px;
+    .stats { grid-template-columns: 1fr; gap: 12px; }
+    .chart-container { padding: 16px; }
   }
 }

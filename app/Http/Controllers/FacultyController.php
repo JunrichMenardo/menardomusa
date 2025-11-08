@@ -49,6 +49,7 @@ class FacultyController extends Controller
             'department' => 'nullable|string',
             'birthdate' => 'nullable|date',
             'department_id' => 'nullable|integer|exists:departments,id',
+            'academic_year_id' => 'nullable|integer|exists:academic_years,id',
             'position' => 'required|string',
             'phone' => 'nullable|string',
         ]);
@@ -73,6 +74,7 @@ class FacultyController extends Controller
             'birthdate' => $validated['birthdate'] ?? null,
             'position' => $validated['position'],
             'phone' => $validated['phone'] ?? null,
+            'academic_year_id' => $validated['academic_year_id'] ?? null,
         ];
 
         $faculty = Faculty::create($createPayload);
@@ -84,6 +86,7 @@ class FacultyController extends Controller
             $faculty->department = Department::where('name', $faculty->department)->first();
         }
 
+        $faculty->load('academicYears');
         return response()->json($faculty, 201);
     }
 
@@ -105,6 +108,7 @@ class FacultyController extends Controller
             'department' => 'nullable|string',
             'birthdate' => 'nullable|date',
             'department_id' => 'nullable|integer|exists:departments,id',
+            'academic_year_id' => 'nullable|integer|exists:academic_years,id',
             'position' => 'required|string',
             'phone' => 'nullable|string',
         ]);
@@ -116,9 +120,15 @@ class FacultyController extends Controller
             unset($data['department_id']);
         }
 
+        // academic_year_id will be stored if provided
+        if (!empty($data['academic_year_id'])) {
+            // leave as-is; the faculties table now accepts academic_year_id
+        }
+
         $faculty->update($data);
         $faculty->department = Department::where('name', $faculty->department)->first();
-        return response()->json($faculty);
+    $faculty->load('academicYears');
+    return response()->json($faculty);
     }
 
     public function destroy($id)

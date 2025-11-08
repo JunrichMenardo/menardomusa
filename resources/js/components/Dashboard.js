@@ -39,10 +39,14 @@ function Dashboard() {
     const chartRef = useRef();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    // academic year state
+    const [academicYears, setAcademicYears] = useState([]);
+    const [selectedYear, setSelectedYear] = useState(null); // null = all years
     // calendar state
     // pie chart / calendar replacement state
     const [selectedDate, setSelectedDate] = useState(null);
     const [departmentFilter, setDepartmentFilter] = useState(null); // department id for modal filtering
+    const [activities, setActivities] = useState([]);
 
     const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
     const endOfMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
@@ -69,10 +73,22 @@ function Dashboard() {
         return matrix;
     };
 
-    const fetchStats = () => {
+    // fetch stats for the currently selected year or for an override year when provided
+    const fetchStats = (yearOverride) => {
         setLoading(true);
         setError(null);
-        fetch("/api/dashboard-stats")
+        const y = yearOverride != null ? yearOverride : selectedYear;
+        let q = "";
+        if (y != null) {
+            // if y looks like an integer id (numeric string), prefer id-based query param
+            if (/^\d+$/.test(String(y))) {
+                q = `?academic_year_id=${encodeURIComponent(String(y))}`;
+            } else {
+                // fallback to year string (e.g. "2024-2025")
+                q = `?year=${encodeURIComponent(String(y))}`;
+            }
+        }
+        return fetch(`/api/dashboard-stats${q}`)
             .then((res) => {
                 if (!res.ok) throw new Error(`Server responded ${res.status}`);
                 return res.json();
@@ -91,6 +107,8 @@ function Dashboard() {
                     departments_list: data.departments_list || [],
                     courses_list: data.courses_list || [],
                 });
+                // recent activities (created/updated/archived) from server
+                setActivities(data.activities || []);
             })
             .catch((err) => {
                 console.error(err);
@@ -100,11 +118,60 @@ function Dashboard() {
     };
 
     useEffect(() => {
-        fetchStats();
+        // first load academic years — fetchAcademicYears will call fetchStats() for the selected year or fallback to global
+        fetchAcademicYears().catch(() => {});
+
         // optional: auto-refresh every 30s while the page is open
-        const id = setInterval(fetchStats, 30000);
+        const id = setInterval(() => fetchStats(), 30000);
         return () => clearInterval(id);
     }, []);
+
+    // fetch available academic years (best-effort; backend may expose /api/academic-years)
+    const fetchAcademicYears = () => {
+        // return promise so caller can chain
+        return fetch('/api/academic-years')
+            .then(res => {
+                if (!res.ok) throw new Error('Failed to load academic years');
+                return res.json();
+            })
+            .then(data => {
+                let years = Array.isArray(data) ? data : [];
+
+                // If API returns primitive values (e.g. [1,9] or ["2024-2025"]), normalize them
+                if (years.length && typeof years[0] !== 'object') {
+                    years = years.map(y => ({ id: String(y), year: String(y) }));
+                } else {
+                    // ensure id and year are strings when present
+                    years = years.map(y => ({ id: y.id != null ? String(y.id) : undefined, year: y.year != null ? String(y.year) : (y.name ?? undefined), ...y }));
+                }
+
+                setAcademicYears(years);
+
+                if (years.length) {
+                    // prefer an explicitly marked current year; support common flag names (including 'active')
+                    const current = years.find(y => y.current === true || y.is_current === true || y.active === true || y.current_year === true || y.isCurrent === true || y.default === true);
+                    const pick = current ?? years[years.length - 1]; // fallback to last
+                        // prefer selecting by numeric id when available (more robust). Keep a readable label from `year`.
+                        const pickId = pick && (pick.id != null ? String(pick.id) : (pick.year != null ? String(pick.year) : null));
+                        const pickLabel = pick && (pick.year != null ? pick.year : (pick.name ?? (pick.id != null ? String(pick.id) : null)));
+                        if (pickId != null) {
+                            setSelectedYear(String(pickId));
+                            // immediately fetch stats for the chosen year (send id when numeric)
+                            return fetchStats(String(pickId));
+                        }
+                        if (pickLabel != null) {
+                            setSelectedYear(String(pickLabel));
+                            return fetchStats(String(pickLabel));
+                        }
+                }
+                // no academic years returned — fetch global stats
+                return fetchStats();
+            })
+            .catch(() => {
+                setAcademicYears([]);
+                return fetchStats();
+            });
+    };
 
     const labels = ["Students", "Departments", "Courses", "Faculties"];
     const mappingKeys = ["students", "departments", "courses", "faculties"];
@@ -115,7 +182,7 @@ function Dashboard() {
             {
                 label: "Total",
                 data: [counts.students, counts.departments, counts.courses, counts.faculties],
-                backgroundColor: ["#2ecc71", "#3498db", "#9b59b6", "#e74c3c"],
+                backgroundColor: ["#1a73e8", "#00c38a", "#ff6b00", "#8e44ef"],
             },
         ],
     };
@@ -231,7 +298,13 @@ function Dashboard() {
     const studentsPerCourseLabels = studentsPerCourse.map(c => c.code);
     const studentsPerCourseData = {
         labels: studentsPerCourseLabels,
-        datasets: [{ label: 'Students', data: studentsPerCourse.map(c => c.count), backgroundColor: studentsPerCourse.map((_,i) => ['#60a5fa','#34d399','#f472b6','#f59e0b','#a78bfa','#fb7185'][i % 6]) }]
+        datasets: [{ 
+            label: 'Students', 
+            data: studentsPerCourse.map(c => c.count), 
+            backgroundColor: '#1a73e8',
+            barThickness: 20,
+            borderRadius: 4
+        }]
     };
 
     const studentsPerCourseOptions = {
@@ -247,7 +320,10 @@ function Dashboard() {
     const pieLabels = coursesPerDepartment.map(d => d.name);
     const pieData = {
         labels: pieLabels,
-        datasets: [{ data: coursesPerDepartment.map(d => d.count), backgroundColor: pieLabels.map((_,i) => ['#60a5fa','#34d399','#f472b6','#f59e0b','#a78bfa','#fb7185'][i % 6]) }]
+        datasets: [{ 
+            data: coursesPerDepartment.map(d => d.count), 
+            backgroundColor: ['#1a73e8', '#00c38a', '#ff6b00', '#8e44ef']
+        }]
     };
 
     const pieOptions = {
@@ -345,13 +421,23 @@ function Dashboard() {
         plugins: {
             legend: { display: false },
             title: {
-                display: true,
-                text: "Database Totals (click a bar to view items)",
+                display: false
             },
             tooltip: {
+                backgroundColor: '#fff',
+                titleColor: '#1e293b',
+                bodyColor: '#1e293b',
+                bodyFont: {
+                    family: 'Inter',
+                    size: 13
+                },
+                padding: 12,
+                borderColor: 'rgba(0,0,0,0.05)',
+                borderWidth: 1,
                 callbacks: {
                     label: (context) => `${context.dataset.label || ""}: ${context.parsed?.y ?? context.parsed}`,
                 },
+                displayColors: false,
             },
         },
         // change cursor to pointer when hovering over a bar
@@ -418,75 +504,134 @@ function Dashboard() {
 
     return (
         <div className="page dashboard">
-            <h2>Dashboard</h2>
+            <div className="page-header">
+                <h2>Dashboard</h2>
+                <p className="subtitle">Overview of students and faculty</p>
+            </div>
 
             <div className="stats">
                 {/* simple count cards remain - use inline styles (palette) to avoid any caching issues */}
-                <div className="card card--students" style={{ background: `linear-gradient(90deg, ${palette[0]}0A, rgba(255,255,255,0))` }}>
-                    <div style={{ color: '#27ae60' }}>🎓</div>
-                    <div>Students</div>
-                    <div className="count" style={{ color: palette[0] }}>{counts.students}</div>
+                <div className="card card--students">
+                    <div className="card-content">
+                        <div className="card-title">Total Students</div>
+                        <div className="count">{counts.students}</div>
+                        <div className="card-subtitle">Active enrollments</div>
+                    </div>
+                    <div className="card-icon">👨‍🎓</div>
                 </div>
-                <div className="card card--departments" style={{ background: `linear-gradient(90deg, ${palette[1]}0A, rgba(255,255,255,0))` }}>
-                    <div style={{ color: '#2b86d6' }}>🏛️</div>
-                    <div>Departments</div>
-                    <div className="count" style={{ color: palette[1] }}>{counts.departments}</div>
+                <div className="card card--faculty">
+                    <div className="card-content">
+                        <div className="card-title">Total Faculty</div>
+                        <div className="count">{counts.faculties}</div>
+                        <div className="card-subtitle">Active members</div>
+                    </div>
+                    <div className="card-icon">👨‍🏫</div>
                 </div>
-                <div className="card card--courses" style={{ background: `linear-gradient(90deg, ${palette[2]}0A, rgba(255,255,255,0))` }}>
-                    <div style={{ color: '#8e44ad' }}>📚</div>
-                    <div>Courses</div>
-                    <div className="count" style={{ color: palette[2] }}>{counts.courses}</div>
+                <div className="card card--courses">
+                    <div className="card-content">
+                        <div className="card-title">Total Courses</div>
+                        <div className="count">{counts.courses}</div>
+                        <div className="card-subtitle">Available programs</div>
+                    </div>
+                    <div className="card-icon">📚</div>
                 </div>
-                <div className="card card--faculties" style={{ background: `linear-gradient(90deg, ${palette[3]}0A, rgba(255,255,255,0))` }}>
-                    <div style={{ color: '#e03e2f' }}>👨‍🏫</div>
-                    <div>Faculties</div>
-                    <div className="count" style={{ color: palette[3] }}>{counts.faculties}</div>
+                <div className="card card--departments">
+                    <div className="card-content">
+                        <div className="card-title">Total Departments</div>
+                        <div className="count">{counts.departments}</div>
+                        <div className="card-subtitle">Active departments</div>
+                    </div>
+                    <div className="card-icon">🏛️</div>
                 </div>
             </div>
 
-            <div className="chart-container" style={{ marginTop: 16 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                        <div style={{ width: 520, height: 260 }}>
-                            <Bar ref={chartRef} data={data} options={options} onClick={(evt, elements) => handleBarClick(evt, elements)} />
-                        </div>
-                        <div style={{ width: 980, height: 420, border: '1px solid rgba(0,0,0,0.06)', borderRadius: 8, padding: 12, background: '#fff', display: 'flex', gap: 18, alignItems: 'center', justifyContent: 'center', marginLeft: 18 }}>
-                            <div style={{ width: 420, height: 420 }}>
-                                <Pie data={pieData} options={pieOptions} plugins={[sliceLabelPlugin]} />
-                            </div>
+            
 
-                            <div style={{ width: 520, height: 380 }}>
-                                <HorizontalBar data={studentsPerCourseData} options={studentsPerCourseOptions} />
+            <div className="chart-container">
+                <div className="chart-header">
+                    <div className="chart-grid">
+                        <div className="chart-section">
+                            <h3>Students per Course</h3>
+                            <div className="chart-main">
+                                <Bar ref={chartRef} data={data} options={options} onClick={(evt, elements) => handleBarClick(evt, elements)} />
                             </div>
                         </div>
+                        <div className="chart-detail">
+                            <div className="chart-section">
+                                <h3>Students per Course</h3>
+                                <div className="bar-chart">
+                                    <HorizontalBar data={studentsPerCourseData} options={studentsPerCourseOptions} />
+                                </div>
+                            </div>
+                            
+                            <div className="chart-section">
+                                <h3>Faculty per Department</h3>
+                                <div className="pie-chart">
+                                    <Pie data={pieData} options={pieOptions} plugins={[sliceLabelPlugin]} />
+                                </div>
+                            </div>
+                        </div>
 
-                        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                            <button onClick={fetchStats} style={{ padding: '6px 10px', borderRadius: 6, cursor: 'pointer' }}>Refresh</button>
-                            {loading && <div style={{ color: '#666' }}>Loading…</div>}
-                            {error && <div style={{ color: 'crimson' }}>Error: {error}</div>}
+                        <div className="year-selector">
+                            <label className="year-label">
+                                <select
+                                    value={selectedYear ?? ''}
+                                    onChange={(e) => {
+                                        const v = e.target.value;
+                                        setSelectedYear(v);
+                                        // fetch immediately for the new year
+                                        fetchStats(v);
+                                    }}
+                                    className="year-select"
+                                    aria-label="Select academic year"
+                                    disabled={loading || academicYears.length === 0}
+                                >
+                                    {academicYears.length === 0 ? (
+                                        <option value="">Loading academic years…</option>
+                                    ) : (
+                                        academicYears.map(y => (
+                                            (y && typeof y === 'object') ? (
+                                                <option key={String(y.id ?? y.year ?? y.name)} value={String(y.id ?? y.year ?? '')}>{y.year ?? y.name ?? (y.start ? `${y.start} - ${y.end}` : String(y.id ?? ''))}</option>
+                                            ) : (
+                                                <option key={String(y)} value={String(y)}>{String(y)}</option>
+                                            )
+                                        ))
+                                    )}
+                                </select>
+                            </label>
+                            {loading && <div className="status-loading">Loading…</div>}
+                            {error && <div className="status-error">Error: {error}</div>}
                         </div>
                     </div>
                 </div>
 
                 {/* Totals row: clickable summary chips for quick interaction */}
-                <div style={{ display: 'flex', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
-                    {mappingKeys.map((key, idx) => (
-                        <button
-                            key={key}
-                            onClick={() => { setSelectedEntity(key); setShowListModal(true); }}
-                            style={{
-                                border: '1px solid rgba(0,0,0,0.08)',
-                                background: '#fff',
-                                padding: '8px 12px',
-                                borderRadius: 8,
-                                cursor: 'pointer'
-                            }}
-                            aria-label={`Show ${displayNames[key]} list`}
-                        >
-                            <div style={{ fontSize: 12, color: '#666' }}>{displayNames[key]}</div>
-                            <div style={{ fontWeight: 700, fontSize: 16 }}>{counts[key] ?? 0}</div>
-                        </button>
-                    ))}
+            <div className="chart-header">
+                <div className="chart-title">
+                    <h3>Students per Course</h3>
+                </div>
+                <div className="chart-metrics">
+                    <div className="metric metric--students">
+                        <div className="metric-icon">👨‍🎓</div>
+                        <div className="metric-label">Computer Science</div>
+                        <div className="metric-value">2</div>
+                    </div>
+                    <div className="metric metric--engineering">
+                        <div className="metric-icon">⚙️</div>
+                        <div className="metric-label">Engineering</div>
+                        <div className="metric-value">2</div>
+                    </div>
+                    <div className="metric metric--arts">
+                        <div className="metric-icon">🎨</div>
+                        <div className="metric-label">Arts and Science</div>
+                        <div className="metric-value">2</div>
+                    </div>
+                    <div className="metric metric--business">
+                        <div className="metric-icon">💼</div>
+                        <div className="metric-label">Business Administration</div>
+                        <div className="metric-value">2</div>
+                    </div>
+                </div>
                 </div>
             </div>
 
@@ -518,6 +663,33 @@ function Dashboard() {
                     </div>
                 </div>
             )}
+
+            {/* Recent activity feed (moved below charts) */}
+            <div className="recent-activities">
+                <h3>Recent Activity</h3>
+                {activities.length === 0 ? (
+                    <div className="no-activity">No recent activity.</div>
+                ) : (
+                    <ul className="activity-list">
+                        {activities.map((a, i) => (
+                            <li key={`${a.model}-${a.subject?.id}-${i}`} className="activity-item">
+                                <div className="activity-icon">
+                                    {a.action === 'created' ? '+' : (a.action === 'updated' ? '✎' : (a.action === 'archived' ? '📦' : '?'))}
+                                </div>
+                                <div className="activity-content">
+                                    <div className="activity-title">
+                                        <strong>{a.subject?.name ?? '—'}</strong> 
+                                        <span className="activity-model">({a.model})</span>
+                                    </div>
+                                    <div className="activity-meta">
+                                        {a.action.charAt(0).toUpperCase() + a.action.slice(1)} — {new Date(a.timestamp).toLocaleString()}
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
         </div>
     );
 }

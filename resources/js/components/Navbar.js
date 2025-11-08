@@ -19,6 +19,9 @@ function Navbar() {
                 <li className={location.pathname === "/student-profiles" ? "active" : ""}>
                     <Link to="/student-profiles">🎓 Student Profiles</Link>
                 </li>
+                <li className={location.pathname === "/reports" ? "active" : ""}>
+                    <Link to="/reports">📄 Reports</Link>
+                </li>
                 <li className={location.pathname === "/system-settings" ? "active" : ""}>
                     <Link to="/system-settings">⚙️ System Settings</Link>
                 </li>

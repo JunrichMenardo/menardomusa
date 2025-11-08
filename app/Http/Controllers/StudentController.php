@@ -33,6 +33,7 @@ class StudentController extends Controller
             'birthdate' => 'nullable|date',
             'department_id' => 'nullable|exists:departments,id',
             'year_level' => 'required|integer',
+            'academic_year_id' => 'nullable|integer|exists:academic_years,id',
             'phone' => 'nullable|string',
         ]);
 
@@ -40,7 +41,11 @@ class StudentController extends Controller
         if ($request->has('department_id')) {
             $student->department_id = $request->department_id;
         }
-        $student->save();
+        if ($request->has('academic_year_id')) {
+            $student->academic_year_id = $request->academic_year_id;
+        }
+            $student->save();
+            $student->load('department', 'academicYears');
         return response()->json($student, 201);
     }
 
@@ -62,6 +67,7 @@ class StudentController extends Controller
             'birthdate' => 'nullable|date',
             'department_id' => 'nullable|exists:departments,id',
             'year_level' => 'required|integer',
+            'academic_year_id' => 'nullable|integer|exists:academic_years,id',
             'phone' => 'nullable|string',
         ]);
 
@@ -70,6 +76,11 @@ class StudentController extends Controller
             $student->department_id = $request->department_id;
             $student->save();
         }
+        if ($request->has('academic_year_id')) {
+            $student->academic_year_id = $request->academic_year_id;
+            $student->save();
+        }
+            $student->load('department', 'academicYears');
         return response()->json($student);
     }
 

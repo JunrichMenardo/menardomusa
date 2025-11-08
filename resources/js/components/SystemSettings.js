@@ -6,6 +6,8 @@ function SystemSettings() {
     const [departments, setDepartments] = useState([]);
     const [courses, setCourses] = useState([]);
     const [years, setYears] = useState([]);
+    const [students, setStudents] = useState([]);
+    const [facultiesList, setFacultiesList] = useState([]);
     const [archivedStudents, setArchivedStudents] = useState([]);
     const [archivedFaculties, setArchivedFaculties] = useState([]);
     const [archivedCourses, setArchivedCourses] = useState([]);
@@ -25,6 +27,11 @@ function SystemSettings() {
 
     // Academic year form state
         const [yearForm, setYearForm] = useState({ year: "", active: false });
+        const [yearEnrollments, setYearEnrollments] = useState({ students: [], faculties: [], enrollAllStudents: false });
+        const [yearModalState, setYearModalState] = useState({ loading: false, message: null, error: null });
+        const [yearErrors, setYearErrors] = useState(null);
+        const [studentsFilter, setStudentsFilter] = useState('');
+        const [facultiesFilter, setFacultiesFilter] = useState('');
 
         // Modal visibility states for add forms
         const [showDeptModal, setShowDeptModal] = useState(false);
@@ -106,6 +113,17 @@ function SystemSettings() {
             setYears(ys);
         } catch (err) {
             console.error('Failed to fetch academic years', err);
+        }
+
+        // fetch students and faculties for enrollment selection when creating a new year
+        try {
+            const [stRes, fRes] = await Promise.all([apiFetch('/api/students'), apiFetch('/api/faculties')]);
+            const sts = stRes.ok ? await stRes.json() : [];
+            const fs = fRes.ok ? await fRes.json() : [];
+            setStudents(sts);
+            setFacultiesList(fs);
+        } catch (err) {
+            console.error('Failed to fetch students/faculties', err);
         }
 
         try {
@@ -241,8 +259,11 @@ function SystemSettings() {
                 if (editingDeptId) {
                     setDepartments(prev => prev.map(d => d.id === payload.id ? payload : d));
                     setEditingDeptId(null);
+                    // notify other components
+                    try { window.dispatchEvent(new CustomEvent('department-updated', { detail: { record: payload } })); } catch (e) { /* ignore */ }
                 } else {
                     setDepartments(prev => [...prev, payload]);
+                    try { window.dispatchEvent(new CustomEvent('department-created', { detail: { record: payload } })); } catch (e) { /* ignore */ }
                 }
                 setDeptName('');
                 setDeptCode('');
@@ -291,8 +312,10 @@ function SystemSettings() {
                 if (editingCourseId) {
                     setCourses(prev => prev.map(c => c.id === payload.id ? payload : c));
                     setEditingCourseId(null);
+                    try { window.dispatchEvent(new CustomEvent('course-updated', { detail: { record: payload } })); } catch (e) { /* ignore */ }
                 } else {
                     setCourses(prev => [...prev, payload]);
+                    try { window.dispatchEvent(new CustomEvent('course-created', { detail: { record: payload } })); } catch (e) { /* ignore */ }
                 }
                 setCourseForm({ name: "", code: "", department_id: "" });
                 setShowCourseModal(false);
@@ -307,6 +330,7 @@ function SystemSettings() {
         e && e.preventDefault && e.preventDefault();
             (async () => {
                 try {
+                    setYearModalState({ loading: true, message: null, error: null });
                     const payloadToSend = {
                         year: yearForm.year,
                         active: !!yearForm.active,
@@ -333,9 +357,18 @@ function SystemSettings() {
 
                     const payload = res.ok ? await res.json() : await res.json().catch(() => null);
                     if (!res.ok) {
-                        alert(payload?.message || `Failed to save academic year (status ${res.status}).`);
+                        // Surface validation errors from Laravel (422) so user sees which field failed
+                        if (res.status === 422 && payload?.errors) {
+                            setYearErrors(payload.errors);
+                        } else {
+                            alert(payload?.message || `Failed to save academic year (status ${res.status}).`);
+                        }
+                        setYearModalState({ loading: false, message: null, error: null });
                         return;
                     }
+
+                    // Clear any previous field errors on success
+                    setYearErrors(null);
 
                     if (editingYearId) {
                         setYears(prev => prev.map(y => y.id === payload.id ? payload : y));
@@ -344,10 +377,59 @@ function SystemSettings() {
                         setYears(prev => [...prev, payload]);
                     }
 
+                    // Publish the newly created/updated academic year so other pages can react
+                    try {
+                        const createdYearId = payload.id;
+                        try { localStorage.setItem('lastCreatedAcademicYearId', String(createdYearId)); } catch (e) { /* ignore storage errors */ }
+                        if (typeof window !== 'undefined' && window.dispatchEvent) {
+                            window.dispatchEvent(new CustomEvent('academic-year-created', { detail: { id: String(createdYearId) } }));
+                            // also notify update for recents feed
+                            try { window.dispatchEvent(new CustomEvent('academic-year-updated', { detail: { record: payload } })); } catch (e) { /* ignore */ }
+                        }
+                    } catch (e) {
+                        console.warn('Failed to publish academic year creation event', e);
+                    }
+
+                    // after creating the year, optionally enroll students and employ faculties
+                    try {
+                        const yearId = payload.id;
+                        const enrollStudents = yearEnrollments.enrollAllStudents ? students.map(s => s.id) : yearEnrollments.students || [];
+                        const employFaculties = yearEnrollments.faculties || [];
+
+                        // enroll students in bulk (if any)
+                        if (enrollStudents.length) {
+                            const r = await apiFetch(`/api/academic-years/${yearId}/enroll-students`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ student_ids: enrollStudents }),
+                            });
+                            if (!r.ok) console.warn('Enroll students failed', await r.json().catch(() => null));
+                        }
+
+                        // employ faculties in bulk (if any)
+                        if (employFaculties.length) {
+                            const r2 = await apiFetch(`/api/academic-years/${yearId}/employ-faculties`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ faculty_ids: employFaculties }),
+                            });
+                            if (!r2.ok) console.warn('Employ faculties failed', await r2.json().catch(() => null));
+                        }
+                        // Notify other components that members for this academic year changed
+                        try { window.dispatchEvent(new CustomEvent('academic-year-members-updated', { detail: { yearId } })); } catch (e) { /* ignore */ }
+                    } catch (e) {
+                        console.warn('Post-year enrollment/employment failed', e);
+                    }
+
                     setYearForm({ year: "", active: false });
+                    setYearEnrollments({ students: [], faculties: [], enrollAllStudents: false });
+                    setYearModalState({ loading: false, message: 'Academic year created', error: null });
+                    setTimeout(() => setYearModalState({ loading: false, message: null, error: null }), 2500);
                     setShowYearModal(false);
                 } catch (err) {
                     console.error('Add year error', err);
+                    setYearModalState({ loading: false, message: null, error: 'Failed to create academic year' });
+                    setTimeout(() => setYearModalState({ loading: false, message: null, error: null }), 4000);
                 }
             })();
     };
@@ -402,6 +484,7 @@ function SystemSettings() {
             const res = await apiFetch(`/api/courses/${id}`, { method: 'DELETE' });
             if (!res.ok) throw new Error('Delete failed');
             setCourses(prev => prev.filter(c => c.id !== id));
+            try { window.dispatchEvent(new CustomEvent('course-deleted', { detail: { id } })); } catch (e) { /* ignore */ }
         } catch (err) {
             console.error(err);
             alert('Failed to delete course. See console.');
@@ -414,6 +497,7 @@ function SystemSettings() {
             const res = await apiFetch(`/api/departments/${id}`, { method: 'DELETE' });
             if (!res.ok) throw new Error('Delete failed');
             setDepartments(prev => prev.filter(d => d.id !== id));
+            try { window.dispatchEvent(new CustomEvent('department-deleted', { detail: { id } })); } catch (e) { /* ignore */ }
         } catch (err) {
             console.error(err);
             alert('Failed to delete department. See console.');
@@ -426,6 +510,7 @@ function SystemSettings() {
             const res = await apiFetch(`/api/academic-years/${id}`, { method: 'DELETE' });
             if (!res.ok) throw new Error('Delete failed');
             setYears(prev => prev.filter(y => y.id !== id));
+            try { window.dispatchEvent(new CustomEvent('academic-year-deleted', { detail: { id } })); } catch (e) { /* ignore */ }
         } catch (err) {
             console.error(err);
             alert('Failed to delete academic year. See console.');
@@ -450,6 +535,23 @@ function SystemSettings() {
             if (!res.ok) throw new Error('Archive failed');
             // Refresh lists to reflect changes
             await loadData();
+            // Emit specific events so profile pages update without refresh
+            if (type === 'students') {
+                try { window.dispatchEvent(new CustomEvent('student-archived', { detail: { id } })); } catch (e) { /* ignore */ }
+            }
+            if (type === 'faculties') {
+                try { window.dispatchEvent(new CustomEvent('faculty-archived', { detail: { id } })); } catch (e) { /* ignore */ }
+            }
+            // dispatch generic events for departments/courses/years as well
+            if (type === 'courses') {
+                try { window.dispatchEvent(new CustomEvent('course-archived', { detail: { id } })); } catch (e) { /* ignore */ }
+            }
+            if (type === 'departments') {
+                try { window.dispatchEvent(new CustomEvent('department-archived', { detail: { id } })); } catch (e) { /* ignore */ }
+            }
+            if (type === 'years') {
+                try { window.dispatchEvent(new CustomEvent('academic-year-archived', { detail: { id } })); } catch (e) { /* ignore */ }
+            }
         } catch (err) {
             console.error(err);
             alert('Failed to archive item. See console.');
@@ -525,10 +627,10 @@ function SystemSettings() {
             {/* Courses Tab */}
             {activeTab === 'courses' && (
                 <div className="section">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="section-header">
                         <h3>Courses</h3>
-                        <div>
-                            <input type="search" placeholder="Search courses..." value={coursesSearch} onChange={(e) => setCoursesSearch(e.target.value)} style={{ marginRight: 8 }} />
+                        <div className="section-actions">
+                            <input className="search-input" type="search" placeholder="Search courses..." value={coursesSearch} onChange={(e) => setCoursesSearch(e.target.value)} />
                             <button className="primary" onClick={() => setShowCourseModal(true)}>+ Add Course</button>
                         </div>
                     </div>
@@ -564,8 +666,8 @@ function SystemSettings() {
                         <div className="modal-overlay">
                             <div className="modal">
                                 <div className="modal-header">
-                                    <h4>Add Course</h4>
-                                    <button className="close" onClick={() => setShowCourseModal(false)}>×</button>
+                                    <h4>{editingCourseId ? 'Edit Course' : 'Add Course'}</h4>
+                                    <button className="close" onClick={() => { setShowCourseModal(false); setEditingCourseId(null); }}>×</button>
                                 </div>
                                 <div className="modal-body">
                                     <form onSubmit={addCourse}>
@@ -576,8 +678,8 @@ function SystemSettings() {
                                             {departments.map(d => <option key={d.id} value={d.id}>{d.name} ({d.code})</option>)}
                                         </select>
                                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                                            <button type="button" className="btn-cancel" onClick={() => setShowCourseModal(false)}>Cancel</button>
-                                            <button type="submit" className="primary">Add Course</button>
+                                            <button type="button" className="btn-cancel" onClick={() => { setShowCourseModal(false); setEditingCourseId(null); }}>Cancel</button>
+                                            <button type="submit" className="primary">{editingCourseId ? 'Save changes' : 'Add Course'}</button>
                                         </div>
                                     </form>
                                 </div>
@@ -590,10 +692,10 @@ function SystemSettings() {
             {/* Departments Tab */}
             {activeTab === 'departments' && (
                 <div className="section">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="section-header">
                         <h3>Departments</h3>
-                        <div>
-                            <input type="search" placeholder="Search departments..." value={departmentsSearch} onChange={(e) => setDepartmentsSearch(e.target.value)} style={{ marginRight: 8 }} />
+                        <div className="section-actions">
+                            <input className="search-input" type="search" placeholder="Search departments..." value={departmentsSearch} onChange={(e) => setDepartmentsSearch(e.target.value)} />
                             <button className="primary" onClick={() => setShowDeptModal(true)}>+ Add Department</button>
                         </div>
                     </div>
@@ -636,16 +738,16 @@ function SystemSettings() {
                         <div className="modal-overlay">
                             <div className="modal">
                                 <div className="modal-header">
-                                    <h4>Add Department</h4>
-                                    <button className="close" onClick={() => setShowDeptModal(false)}>×</button>
+                                    <h4>{editingDeptId ? 'Edit Department' : 'Add Department'}</h4>
+                                    <button className="close" onClick={() => { setShowDeptModal(false); setEditingDeptId(null); }}>×</button>
                                 </div>
                                 <div className="modal-body">
                                     <form onSubmit={addDepartment}>
                                         <input type="text" placeholder="Department Name" value={deptName} onChange={(e) => setDeptName(e.target.value)} required />
                                         <input type="text" placeholder="Department Code" value={deptCode} onChange={(e) => setDeptCode(e.target.value)} required />
                                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                                            <button type="button" className="btn-cancel" onClick={() => setShowDeptModal(false)}>Cancel</button>
-                                            <button type="submit" className="primary">Add Department</button>
+                                            <button type="button" className="btn-cancel" onClick={() => { setShowDeptModal(false); setEditingDeptId(null); }}>Cancel</button>
+                                            <button type="submit" className="primary">{editingDeptId ? 'Save changes' : 'Add Department'}</button>
                                         </div>
                                     </form>
                                 </div>
@@ -658,10 +760,10 @@ function SystemSettings() {
             {/* Academic Years Tab */}
             {activeTab === 'years' && (
                 <div className="section">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="section-header">
                         <h3>Academic Year Management</h3>
-                        <div>
-                            <input type="search" placeholder="Search years..." value={yearsSearch} onChange={(e) => setYearsSearch(e.target.value)} style={{ marginRight: 8 }} />
+                        <div className="section-actions">
+                            <input className="search-input" type="search" placeholder="Search years..." value={yearsSearch} onChange={(e) => setYearsSearch(e.target.value)} />
                             <button className="primary" onClick={() => setShowYearModal(true)}>+ Add Academic Year</button>
                         </div>
                     </div>
@@ -696,10 +798,10 @@ function SystemSettings() {
                     {/* Year Modal */}
                     {showYearModal && (
                         <div className="modal-overlay">
-                            <div className="modal">
+                            <div className="modal modal--wide">
                                 <div className="modal-header">
-                                    <h4>Add Academic Year</h4>
-                                    <button className="close" onClick={() => setShowYearModal(false)}>×</button>
+                                    <h4>{editingYearId ? 'Edit Academic Year' : 'Add Academic Year'}</h4>
+                                    <button className="close" onClick={() => { setShowYearModal(false); setEditingYearId(null); }}>×</button>
                                 </div>
                                 <div className="modal-body">
                                     <form onSubmit={addYear}>
@@ -707,9 +809,77 @@ function SystemSettings() {
                                         <input type="text" placeholder="Start Year" value={yearForm.start || ''} onChange={(e) => setYearForm({ ...yearForm, start: e.target.value })} />
                                         <input type="text" placeholder="End Year" value={yearForm.end || ''} onChange={(e) => setYearForm({ ...yearForm, end: e.target.value })} />
                                         <label style={{ display: 'block', marginTop: 8 }}><input type="checkbox" checked={yearForm.active} onChange={(e) => setYearForm({ ...yearForm, active: e.target.checked })} /> Active</label>
+                                        {yearErrors && yearErrors.year && (
+                                            <div style={{ color: 'crimson', marginTop: 6 }}>{yearErrors.year.join(', ')}</div>
+                                        )}
+                                        <div className="enrollment-block">
+                                            <h4>Enroll students / Employ faculties</h4>
+                                            <label className="checkbox-row"><input type="checkbox" checked={yearEnrollments.enrollAllStudents} onChange={(e) => setYearEnrollments(prev => ({ ...prev, enrollAllStudents: e.target.checked, students: e.target.checked ? students.map(s => s.id) : [] }))} /> Enroll all current students</label>
+
+                                            <div className="picker-row">
+                                                <div className="picker picker--students">
+                                                    <div className="picker-header">
+                                                        <div className="picker-title">Select students</div>
+                                                        <div className="picker-controls">
+                                                            <input className="picker-search" placeholder="Search..." value={studentsFilter} onChange={(e) => setStudentsFilter(e.target.value)} />
+                                                            <button type="button" className="btn-small" onClick={() => { setYearEnrollments(prev => ({ ...prev, students: students.map(s => s.id), enrollAllStudents: true })); }}>Select all</button>
+                                                            <button type="button" className="btn-ghost" onClick={() => { setYearEnrollments(prev => ({ ...prev, students: [], enrollAllStudents: false })); }}>Clear</button>
+                                                        </div>
+                                                    </div>
+                                                    <div className="picker-list">
+                                                        {students.length === 0 ? <div className="muted">No students available</div> : (
+                                                            students.filter(s => `${s.name} ${s.email}`.toLowerCase().includes(studentsFilter.toLowerCase())).map(s => (
+                                                                <label key={s.id} className="picker-item">
+                                                                    <input type="checkbox" checked={yearEnrollments.students.includes(s.id)} onChange={(e) => {
+                                                                        const checked = e.target.checked;
+                                                                        setYearEnrollments(prev => {
+                                                                            const set = new Set(prev.students || []);
+                                                                            if (checked) set.add(s.id); else set.delete(s.id);
+                                                                            return { ...prev, students: Array.from(set), enrollAllStudents: false };
+                                                                        });
+                                                                    }} /> {s.name} {s.email ? `— ${s.email}` : ''}
+                                                                </label>
+                                                            ))
+                                                        )}
+                                                    </div>
+                                                    <div className="picker-count">{yearEnrollments.students.length} selected</div>
+                                                </div>
+
+                                                <div className="picker picker--faculties">
+                                                    <div className="picker-header">
+                                                        <div className="picker-title">Select faculties</div>
+                                                        <div className="picker-controls">
+                                                            <input className="picker-search" placeholder="Search..." value={facultiesFilter} onChange={(e) => setFacultiesFilter(e.target.value)} />
+                                                            <button type="button" className="btn-small" onClick={() => { setYearEnrollments(prev => ({ ...prev, faculties: facultiesList.map(f => f.id) })); }}>Select all</button>
+                                                            <button type="button" className="btn-ghost" onClick={() => { setYearEnrollments(prev => ({ ...prev, faculties: [] })); }}>Clear</button>
+                                                        </div>
+                                                    </div>
+                                                    <div className="picker-list">
+                                                        {facultiesList.length === 0 ? <div className="muted">No faculties available</div> : (
+                                                            facultiesList.filter(f => `${f.name} ${f.position}`.toLowerCase().includes(facultiesFilter.toLowerCase())).map(f => (
+                                                                <label key={f.id} className="picker-item">
+                                                                    <input type="checkbox" checked={yearEnrollments.faculties.includes(f.id)} onChange={(e) => {
+                                                                        const checked = e.target.checked;
+                                                                        setYearEnrollments(prev => {
+                                                                            const set = new Set(prev.faculties || []);
+                                                                            if (checked) set.add(f.id); else set.delete(f.id);
+                                                                            return { ...prev, faculties: Array.from(set) };
+                                                                        });
+                                                                    }} /> {f.name} {f.position ? `— ${f.position}` : ''}
+                                                                </label>
+                                                            ))
+                                                        )}
+                                                    </div>
+                                                    <div className="picker-count">{yearEnrollments.faculties.length} selected</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {yearModalState.error && <div style={{ color: 'crimson', marginTop: 8 }}>{yearModalState.error}</div>}
+                                        {yearModalState.message && <div style={{ color: 'green', marginTop: 8 }}>{yearModalState.message}</div>}
                                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
-                                            <button type="button" className="btn-cancel" onClick={() => setShowYearModal(false)}>Cancel</button>
-                                            <button type="submit" className="primary">Add Academic Year</button>
+                                            <button type="button" className="btn-cancel" onClick={() => { setShowYearModal(false); setEditingYearId(null); }} disabled={yearModalState.loading}>Cancel</button>
+                                            <button type="submit" className="primary" disabled={yearModalState.loading}>{yearModalState.loading ? 'Saving…' : (editingYearId ? 'Save changes' : 'Add Academic Year')}</button>
                                         </div>
                                     </form>
                                 </div>

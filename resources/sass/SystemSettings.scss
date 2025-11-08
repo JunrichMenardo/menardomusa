@@ -133,10 +133,24 @@
 
     .modal {
       background: #fff;
-      width: 640px;
-      border-radius: 6px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      /* responsive sizing: use percent and cap so modal never forces horizontal scroll */
+      width: 90%;
+      max-width: 900px;
+      border-radius: 10px;
+      box-shadow: 0 22px 60px rgba(2,6,23,0.14);
       overflow: hidden;
+      border: 1px solid rgba(2,6,23,0.05);
+      box-sizing: border-box;
+    }
+
+    /* Wider modal variant for multi-column forms (pickers, lists) */
+    .modal--wide {
+      /* wide variant but still responsive */
+      width: 95%;
+      max-width: 1100px; /* larger to accommodate two columns comfortably */
+      display: grid;
+      grid-template-columns: 1fr; /* single column by default; inner grid controls columns */
+      box-sizing: border-box;
     }
 
     .modal-header {
@@ -157,24 +171,95 @@
     }
 
     .modal-body {
-      padding: 18px;
+      padding: 24px 28px;
       display: grid;
-      gap: 10px;
+      gap: 14px;
+    }
+
+    /* When modal--wide is used, lay out the enrollment block in two columns */
+    .modal.modal--wide .modal-body {
+      grid-template-columns: 1fr;
+    }
+
+
+    .modal.modal--wide .enrollment-block {
+      display: grid;
+      /* allow faculty column to shrink but prevent overflow from children */
+      grid-template-columns: 1fr minmax(260px, 380px);
+      gap: 18px;
+      align-items: start;
+      min-width: 0; /* allow children to truncate instead of forcing modal wider */
+    }
+
+    /* ensure pickers inside the enrollment block expand to their columns */
+    .modal.modal--wide .picker--students { width: 100%; min-width: 0; }
+    .modal.modal--wide .picker--faculties { width: 100%; max-width: 380px; box-sizing: border-box; }
+
+    /* collapse to single column on narrower viewports to avoid overflow */
+    @media (max-width: 1100px) {
+      .modal.modal--wide .enrollment-block { grid-template-columns: 1fr; }
+      .modal--wide { max-width: calc(100% - 32px); }
+      .modal.modal--wide .picker--faculties { max-width: none; }
     }
 
     .modal-body input[type="text"], .modal-body input[type="search"], .modal-body select {
-      padding: 10px;
+      padding: 10px 12px;
       border: 1px solid #e6e9ec;
-      border-radius: 6px;
+      border-radius: 8px;
       width: 100%;
+      background: #fbfbfc;
+      outline: none;
+      transition: box-shadow .12s ease, border-color .12s ease;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-actions { display: flex; gap: 8px; align-items: center; }
+    .search-input { padding: 8px 10px; border-radius: 8px; border: 1px solid #e6e9ec; }
+
+    /* Enrollment picker blocks used in Year modal */
+    .enrollment-block { margin-top: 12px; border-top: 1px solid rgba(0,0,0,0.06); padding-top: 12px; }
+    .enrollment-block h4 { margin: 8px 0; font-size: 16px; }
+    .checkbox-row { display: block; margin-bottom: 12px; }
+
+    .picker-row { display: flex; gap: 16px; margin-top: 8px; align-items: flex-start; }
+    .picker { background: #fff; border-radius: 8px; padding: 8px; border: 1px solid rgba(0,0,0,0.04); }
+    .picker--students { flex: 1 1 auto; }
+    .picker--faculties { width: 320px; }
+
+    .picker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
+    .picker-title { font-weight: 600; min-width: 0; flex: 1 1 auto; }
+    .picker-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .picker-search { padding: 6px 8px; border-radius: 6px; border: 1px solid #e6e9ec; }
+    .picker-list { max-height: 320px; overflow: auto; border: 1px solid rgba(0,0,0,0.06); padding: 10px; background: #fbfbfc; border-radius: 6px; box-sizing: border-box; min-width: 0; }
+    .picker-item { display: block; margin-bottom: 6px; word-break: break-word; }
+    .picker-count { font-size: 12px; color: #666; margin-top: 6px; }
+    .muted { color: #666; }
+
+  .btn-small { padding: 6px 10px; border-radius: 6px; background: #111827; color: #fff; border: none; cursor: pointer; }
+    .btn-ghost { padding: 6px 8px; border-radius: 6px; background: transparent; border: 1px solid #e6e9ec; cursor: pointer; }
+
+    /* modal actions row centralized with consistent spacing */
+    .modal-body .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+    .modal-body input[type="text"]:focus, .modal-body input[type="search"]:focus, .modal-body select:focus {
+      border-color: rgba(79,70,229,0.12);
+      box-shadow: 0 6px 18px rgba(79,70,229,0.06);
     }
 
     .btn-cancel {
       background: #fff;
-      border: 1px solid #d1d5db;
+      border: 1px solid #e6e9ec;
       padding: 8px 12px;
-      border-radius: 6px;
+      border-radius: 8px;
       cursor: pointer;
+      color: #374151;
     }
 
     /* Top tabs inside .section */
@@ -293,15 +378,18 @@
 
     .primary {
       /* make primary button fit neutral palette for this page */
-      background: #4b5557;
+      background: linear-gradient(180deg,#0b2b3a,#24303a);
       color: #ffffff;
       padding: 10px 16px;
       border-radius: 8px;
       border: none;
       cursor: pointer;
       font-weight: 700;
-      box-shadow: 0 6px 14px rgba(2,6,23,0.06);
+      box-shadow: 0 10px 26px rgba(11,35,48,0.12);
+      transition: transform .12s ease, box-shadow .12s ease;
     }
+
+    .primary:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: none; }
 
     input[type="search"] { padding: 8px 10px; border: 1px solid #e6e9ec; border-radius: 6px; }
 

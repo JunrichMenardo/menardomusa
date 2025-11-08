@@ -29,6 +29,12 @@ Route::apiResource('courses', CourseController::class);
 // DEV ONLY: expose academic years publicly for development so UI can add years without auth
 Route::apiResource('academic-years', AcademicYearController::class);
 
+// Additional academic-year endpoints for enrollments and listings
+Route::get('/academic-years/{id}/students', [AcademicYearController::class, 'students']);
+Route::get('/academic-years/{id}/faculties', [AcademicYearController::class, 'faculties']);
+Route::post('/academic-years/{id}/enroll-students', [AcademicYearController::class, 'enrollStudents']);
+Route::post('/academic-years/{id}/employ-faculties', [AcademicYearController::class, 'employFaculties']);
+
 // DEV ONLY: expose a public dashboard stats endpoint for the front-end during development
 // Front-end fetches /api/dashboard-stats (no auth) to display live counts.
 Route::get('/dashboard-stats', [DashboardController::class, 'index']);

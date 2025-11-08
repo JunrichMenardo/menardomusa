@@ -1,26 +1,73 @@
-/* Global reset */
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f4f6f9;
-  color: #333;
+@import url(https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap);
+@import url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css);
+@charset "UTF-8";
+/* Modernized global styles (blue + green theme) */
+/* Font Awesome for icons (imported into compiled CSS so no HTML change needed) */
+:root {
+  /* Theme colors */
+  --bg: #f6f9fb;
+  --surface: #ffffff;
+  --text: #0f1724;
+  --muted: #6b7280;
+  --accent-blue: #0ea5a8; /* teal-blue */
+  --accent-green: #16a34a; /* modern green */
+  --accent-strong: linear-gradient(135deg,var(--accent-blue),#10b981);
+  --sidebar-bg: #05263a;
+  --shadow-1: 0 6px 18px rgba(3, 7, 18, 0.08);
+  --shadow-2: 0 2px 6px rgba(3, 7, 18, 0.06);
+  --radius: 10px;
+  --glass: rgba(255,255,255,0.6);
 }
 
-/* Design tokens / CSS variables */
+/* Icon sizing tokens */
 :root {
-  --sidebar-color: #2c3e50;
+  --icon-size: 1rem;
+  --icon-large: 1.25rem;
+}
+
+/* Reset and typography */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.45;
+}
+
+/* Utility: accessible focus */
+:focus {
+  outline: 3px solid rgba(16, 185, 129, 0.12);
+  outline-offset: 2px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
 /* Navbar */
 .navbar {
-  background: transparent; /* neutral by default */
-  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(6px);
+  padding: 12px 20px;
   width: 100%;
   box-sizing: border-box;
   position: sticky;
   top: 0;
-  z-index: 999;
+  z-index: 9999;
+  border-bottom: 1px solid rgba(15, 23, 36, 0.04);
 }
+
 .navbar .navbar-inner {
   display: flex;
   align-items: center;
@@ -28,51 +75,351 @@ body {
   max-width: 1200px;
   margin: 0 auto;
   width: 100%;
-  gap: 12px;
-}
-.navbar .brand {
-  flex: 0 0 auto;
-  font-weight: bold;
-}
-.navbar .nav-links {
-  flex: 1 1 auto;
-  display: flex;
-  justify-content: center;
   gap: 16px;
+}
+
+.navbar .brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--accent-blue);
+}
+
+.navbar .nav-links {
+  display: flex;
+  gap: 12px;
   align-items: center;
 }
+
 .navbar .nav-links a, .navbar .nav-links button {
   background: none;
-  border: none;
+  border: 0;
   padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--text);
   cursor: pointer;
-  color: inherit;
-  text-decoration: none;
   font: inherit;
 }
+
+/* Modern icon and nav tweaks */
+.navbar .brand i, .navbar .nav-links i {
+  margin-right: 8px;
+  font-size: var(--icon-large);
+  color: var(--accent-blue);
+}
+
+.navbar .nav-links a i, .navbar .nav-links button i {
+  font-size: var(--icon-size);
+  color: rgba(15, 23, 36, 0.6);
+}
+
+/* Sidebar: make icons consistent and compact */
+.layout .sidebar li a i, .layout .sidebar li a .fa {
+  font-size: var(--icon-large);
+  width: 28px;
+  text-align: center;
+  margin-right: 8px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.layout .sidebar li a {
+  align-items: center;
+  display: flex;
+}
+
+.layout .sidebar li a .label {
+  flex: 1;
+}
+
+/* Make sidebar labels slightly muted and improve active state */
+.layout .sidebar li a .label {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
+}
+
+.layout .sidebar li.active a {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 3px 0 0 var(--accent-blue);
+}
+
+/* Card header styling */
+.card .card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.card .card-header .title {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.card .card-header .meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Buttons: more variants and accessible sizes */
+.btn {
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-lg {
+  padding: 12px 18px;
+  font-size: 1rem;
+}
+
+.btn-sm {
+  padding: 6px 10px;
+  font-size: 0.9rem;
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid rgba(15, 23, 36, 0.08);
+  color: var(--text);
+}
+
+/* Inputs with icons */
+.input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-group .fa {
+  color: var(--muted);
+  padding: 8px;
+  background: transparent;
+}
+
+/* Modal / popups styling (non-intrusive) */
+.modal {
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.18);
+  padding: 18px;
+}
+
+.modal-backdrop {
+  background: rgba(3, 7, 18, 0.45);
+}
+
+/* Tables: sticky header with subtle elevation */
+table thead th {
+  position: sticky;
+  top: 0;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(2px);
+  box-shadow: 0 4px 10px rgba(2, 6, 23, 0.04);
+}
+
+/* Improve form labels, helper text */
+.helper-text {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* Tiny UI polish: subtle focus rings and hover lifts */
+.card:hover {
+  transform: translateY(-4px);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+button:hover, .btn:hover {
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.06);
+}
+
+/* Responsive tweaks: compress sidebar on very small screens */
+@media (max-width: 420px) {
+  :root {
+    --icon-large: 1rem;
+  }
+  .layout .sidebar {
+    width: 64px;
+    padding: 18px 8px;
+  }
+  .layout .sidebar .sidebar-subtitle, .layout .sidebar .sidebar-title {
+    display: none;
+  }
+  .layout .sidebar li a {
+    justify-content: center;
+  }
+  .layout .content {
+    margin-left: 64px;
+  }
+}
+.navbar .nav-links a:hover, .navbar .nav-links button:hover {
+  background: rgba(14, 165, 168, 0.06);
+}
+
 .navbar .nav-search {
-  flex: 0 0 240px;
+  flex: 0 0 260px;
   display: flex;
   justify-content: flex-end;
 }
+
 .navbar .nav-search input[type=search] {
   width: 100%;
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 36, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(250, 250, 250, 0.6));
+}
+
+/* Layout */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.layout .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 100vh;
+  padding: 22px 14px; /* narrower sidebar */
+  background: linear-gradient(180deg, var(--sidebar-bg), #073047);
+  color: #fff;
+  box-shadow: 4px 0 18px rgba(2, 6, 23, 0.18);
+  z-index: 100;
+  transition: transform 0.25s ease, width 0.2s ease;
+}
+
+.layout .sidebar .sidebar-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.layout .sidebar .sidebar-subtitle {
+  font-size: 0.92rem;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 18px;
+}
+
+.layout .sidebar ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.layout .sidebar li {
+  margin-bottom: 12px;
+}
+
+.layout .sidebar li a {
+  color: rgba(255, 255, 255, 0.92);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  transition: background 0.18s, transform 0.12s;
+}
+
+.layout .sidebar li a:hover {
+  background: rgba(255, 255, 255, 0.04);
+  transform: translateX(4px);
+}
+
+.layout .sidebar li.active a {
+  background: rgba(255, 255, 255, 0.07);
+  font-weight: 600;
+}
+
+.layout .content {
+  flex: 1;
+  padding: 28px 32px;
+  margin-left: 200px;
+  background: transparent;
+  min-height: 100vh;
+  transition: margin-left 0.25s ease;
+}
+
+/* Constrain page content into a single centered container so layout/padding
+   can be adjusted without causing horizontal overflow. This ensures header
+   controls wrap and tables can shrink/wrap instead of forcing a scrollbar.
+*/
+.layout .content {
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.layout .content > .page, .layout .content .page-inner, .layout .content .page-wrapper {
+  max-width: 1200px; /* central container width — adjust if you want wider pages */
+  width: 100%;
+  margin: 0 auto; /* center */
+  padding: 0; /* page's internal cards already have padding */
   box-sizing: border-box;
 }
 
-/* Responsive tweaks */
-@media (max-width: 880px) {
-  .navbar .nav-links {
-    gap: 10px;
-  }
-  .navbar .nav-search {
-    flex-basis: 160px;
+/* Allow header controls and filter area to wrap to multiple rows instead of
+   growing the page beyond the viewport. Also make child controls allowed to
+   shrink so long inputs don't force overflow. */
+.page .page-header, .profiles-header, .top-controls, .profiles-actions, .header-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+.page .profiles-header .profiles-actions > *, .top-controls > *, .header-actions > * {
+  min-width: 0 !important; /* allow flex items to shrink */
+}
+
+/* Make the table container explicitly responsive: allow scrolling when must,
+   but prefer wrapping cells and breaking long words so the overall page does
+   not overflow because of a few long items. */
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-container table {
+  min-width: 0 !important;
+  table-layout: auto !important;
+}
+
+th, td {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* Reduce default table cell padding further for very narrow viewports */
+@media (max-width: 900px) {
+  th, td {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
   }
 }
-@media (max-width: 640px) {
+/* Responsive: collapse sidebar on small screens */
+@media (max-width: 900px) {
+  .layout .sidebar {
+    transform: translateX(-8%);
+    width: 200px;
+  }
+  .layout .content {
+    margin-left: 200px;
+    padding: 20px;
+  }
+}
+@media (max-width: 720px) {
+  .layout .sidebar {
+    transform: translateX(-120%);
+    position: fixed;
+  }
+  .layout .content {
+    margin-left: 0;
+    padding: 16px;
+  }
   .navbar .nav-links {
     display: none;
   }
@@ -80,284 +427,746 @@ body {
     flex-basis: 120px;
   }
 }
-/* Layout */
-.layout {
+/* Cards and panels */
+.page.dashboard, .page.faculty-profiles, .page.student-profiles, .page.system-settings, .page.my-profile {
+  padding: 6px 0;
+}
+
+.page h2 {
+  margin: 0 0 18px 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.page .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px;
+}
+
+.card, .page .section, .page .profile-card, .page form, .page table {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+  padding: 18px;
+}
+
+.card {
   display: flex;
-  min-height: 100vh;
+  flex-direction: column;
+  gap: 8px;
 }
-.layout .sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 220px;
-  height: 100vh;
-  background: #2c3e50;
-  color: #fff;
-  padding: 32px 20px 20px 20px;
-  box-shadow: 2px 0 8px rgba(44, 62, 80, 0.08);
-  z-index: 100;
+
+/* Forms and inputs */
+input[type=text], input[type=email], input[type=password], input[type=search], select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 36, 0.08);
+  background: linear-gradient(180deg, #fff, #fbfdff);
+  transition: box-shadow 0.12s, border-color 0.12s, transform 0.06s;
+  font: inherit;
+  color: var(--text);
 }
-.layout .sidebar .sidebar-title {
-  font-size: 1.2rem;
-  font-weight: bold;
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 6px 18px rgba(16, 165, 173, 0.08);
+  outline: none;
+}
+
+label {
+  display: block;
   margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--text);
 }
-.layout .sidebar .sidebar-subtitle {
-  font-size: 0.95rem;
-  color: #bfc9d1;
-  margin-bottom: 18px;
-}
-.layout .sidebar ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.layout .sidebar li {
-  margin-bottom: 16px;
-}
-.layout .sidebar li a {
-  color: #fff;
-  text-decoration: none;
-  font-size: 1.05rem;
+
+.form-inline {
   display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.form-inline input, .form-inline select {
+  flex: 1;
+}
+
+/* Buttons */
+button, .btn {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: color 0.2s;
-}
-.layout .sidebar li a:hover {
-  color: #f1c40f;
-}
-.layout .sidebar li.active a {
-  color: #f1c40f;
-  font-weight: bold;
-}
-.layout .content {
-  flex: 1;
-  padding: 32px 32px 32px 32px;
-  background: #f5f6fa;
-  margin-left: 220px;
-  min-height: 100vh;
-  transition: margin-left 0.2s;
-}
-
-/* Dashboard */
-.page.dashboard {
-  padding: 20px;
-}
-.page.dashboard h2 {
-  margin-bottom: 20px;
-  font-size: 24px;
-  font-weight: bold;
-}
-.page.dashboard .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 20px;
-}
-.page.dashboard .card {
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-  font-size: 18px;
-  font-weight: bold;
-}
-
-/* Faculty Profiles */
-.page.faculty-profiles {
-  padding: 20px;
-}
-.page.faculty-profiles h2 {
-  font-size: 24px;
-  margin-bottom: 20px;
-}
-.page.faculty-profiles form {
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-.page.faculty-profiles form input, .page.faculty-profiles form select, .page.faculty-profiles form button {
-  display: block;
-  width: 100%;
-  margin-bottom: 10px;
-  padding: 10px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-}
-.page.faculty-profiles form button {
-  background: #007bff;
-  color: white;
-  font-weight: bold;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 0;
   cursor: pointer;
-}
-.page.faculty-profiles form button:hover {
-  background: #0056b3;
-}
-.page.faculty-profiles table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-}
-.page.faculty-profiles table th, .page.faculty-profiles table td {
-  padding: 10px;
-  border: 1px solid #ddd;
-}
-.page.faculty-profiles table th {
-  background: #f4f4f4;
+  font-weight: 600;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.08s ease;
 }
 
-/* Student Profiles */
-.page.student-profiles {
-  padding: 20px;
-}
-.page.student-profiles h2 {
-  font-size: 24px;
-  margin-bottom: 20px;
-}
-.page.student-profiles form {
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-.page.student-profiles form input, .page.student-profiles form select, .page.student-profiles form button {
-  display: block;
-  width: 100%;
-  margin-bottom: 10px;
-  padding: 10px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-}
-.page.student-profiles form button {
-  background: #28a745;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-}
-.page.student-profiles form button:hover {
-  background: #1e7e34;
-}
-.page.student-profiles table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-}
-.page.student-profiles table th, .page.student-profiles table td {
-  padding: 10px;
-  border: 1px solid #ddd;
-}
-.page.student-profiles table th {
-  background: #f4f4f4;
-}
-
-/* System Settings (Departments, Courses, Academic Years, Archives) */
-.page.system-settings {
-  padding: 20px;
-}
-.page.system-settings h2 {
-  margin-bottom: 20px;
-  font-size: 24px;
-  font-weight: bold;
-}
-.page.system-settings .section {
-  background: #fff;
-  padding: 20px;
-  margin-bottom: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-.page.system-settings .section h3 {
-  margin-bottom: 15px;
-  font-size: 18px;
-  color: #2c3e50;
-}
-.page.system-settings .section .form-inline {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-.page.system-settings .section .form-inline input, .page.system-settings .section .form-inline select {
-  padding: 8px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  flex: 1;
-}
-.page.system-settings .section .form-inline button {
-  padding: 8px 14px;
-  background: #27ae60;
+.btn-primary, button.primary {
+  background: var(--accent-strong);
   color: #fff;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: bold;
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.12);
 }
-.page.system-settings .section .form-inline button:hover {
-  background: #219150;
+
+.btn-primary:hover, button.primary:hover {
+  transform: translateY(-2px);
 }
-.page.system-settings .section table {
+
+.btn-green {
+  background: var(--accent-green);
+  color: #fff;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(15, 23, 36, 0.06);
+  color: var(--text);
+}
+
+/* Tables */
+table {
   width: 100%;
   border-collapse: collapse;
+  background: var(--surface);
 }
-.page.system-settings .section table th, .page.system-settings .section table td {
-  border: 1px solid #ddd;
-  padding: 10px;
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(15, 23, 36, 0.04);
   text-align: left;
-}
-.page.system-settings .section table th {
-  background: #f4f4f4;
-}
-.page.system-settings .section table tr:nth-child(even) {
-  background: #fafafa;
+  vertical-align: middle;
 }
 
-/* MyProfile */
-.page.my-profile {
-  padding: 20px;
+th {
+  background: rgba(250, 250, 250, 0.7);
+  font-weight: 700;
+  color: var(--muted);
 }
-.page.my-profile h2 {
+
+tr:nth-child(even) td {
+  background: rgba(10, 12, 14, 0.01);
+}
+
+/* Specific page tweaks retained with improved spacing */
+.page.faculty-profiles form, .page.student-profiles form, .page.system-settings .section, .page.my-profile .profile-card {
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-2);
+}
+
+.page.faculty-profiles form button, .page.student-profiles form button, .page.my-profile .profile-card button, .page.system-settings .section .form-inline button {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.page.faculty-profiles form button {
+  background: var(--accent-blue);
+  color: #fff;
+}
+
+.page.faculty-profiles form button:hover {
+  filter: brightness(0.98);
+}
+
+.page.student-profiles form button {
+  background: var(--accent-green);
+  color: #fff;
+}
+
+.page.student-profiles form button:hover {
+  filter: brightness(0.98);
+}
+
+.page.my-profile .profile-card button.save {
+  background: var(--accent-blue);
+  color: #fff;
+}
+
+.page.my-profile .profile-card button.password {
+  background: #fb923c;
+  color: #fff;
+}
+
+/* Small interactive niceties */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(14, 165, 168, 0.06);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Accessibility tweaks */
+button:focus, a:focus {
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.08);
+}
+
+/* Print friendly */
+@media print {
+  .navbar, .layout .sidebar {
+    display: none;
+  }
+  .layout .content {
+    margin: 0;
+    padding: 0;
+  }
+}
+.page.dashboard {
+  padding: 24px;
+  background: linear-gradient(180deg, #f6f9fc 0%, #fbfdff 100%);
+}
+.page.dashboard .page-header {
+  margin-bottom: 24px;
+}
+.page.dashboard .page-header h2 {
+  margin: 0 0 4px 0;
   font-size: 24px;
-  margin-bottom: 20px;
+  font-weight: 600;
+  color: #1e293b;
 }
-.page.my-profile .profile-card {
+.page.dashboard .page-header .subtitle {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+.page.dashboard .stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
+}
+.page.dashboard .stats .card {
   background: #fff;
-  padding: 20px;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.05);
+  position: relative;
+  overflow: hidden;
+  min-height: 140px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.page.dashboard .stats .card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.08);
+}
+.page.dashboard .stats .card .card-content {
+  flex: 1;
+}
+.page.dashboard .stats .card .card-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+.page.dashboard .stats .card .card-subtitle {
+  font-size: 13px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+.page.dashboard .stats .card .count {
+  font-size: 32px;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.2;
+}
+.page.dashboard .stats .card .card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin-left: 16px;
+  background: rgba(0, 0, 0, 0.04);
+}
+.page.dashboard .card--students {
+  background: #1a73e8;
+}
+.page.dashboard .card--students .card-title, .page.dashboard .card--students .card-subtitle, .page.dashboard .card--students .count {
+  color: #fff;
+}
+.page.dashboard .card--students .card-icon {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.page.dashboard .card--faculty {
+  background: #00c38a;
+}
+.page.dashboard .card--faculty .card-title, .page.dashboard .card--faculty .card-subtitle, .page.dashboard .card--faculty .count {
+  color: #fff;
+}
+.page.dashboard .card--faculty .card-icon {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.page.dashboard .card--courses {
+  background: #ff6b00;
+}
+.page.dashboard .card--courses .card-title, .page.dashboard .card--courses .card-subtitle, .page.dashboard .card--courses .count {
+  color: #fff;
+}
+.page.dashboard .card--courses .card-icon {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.page.dashboard .card--departments {
+  background: #8e44ef;
+}
+.page.dashboard .card--departments .card-title, .page.dashboard .card--departments .card-subtitle, .page.dashboard .card--departments .count {
+  color: #fff;
+}
+.page.dashboard .card--departments .card-icon {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.page.dashboard .chart-container {
+  background: #fff;
+  padding: 24px;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-top: 24px;
+  margin-bottom: 24px;
+}
+.page.dashboard .chart-container h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 20px 0;
+}
+.page.dashboard .chart-container .chart-header {
+  margin-bottom: 24px;
+}
+.page.dashboard .chart-container .chart-header .chart-title {
+  margin-bottom: 16px;
+}
+.page.dashboard .chart-container .chart-header .chart-title h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.page.dashboard .chart-container .chart-header .chart-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.page.dashboard .chart-container .chart-header .metric {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  transition: transform 0.2s ease;
+}
+.page.dashboard .chart-container .chart-header .metric:hover {
+  transform: translateY(-1px);
+}
+.page.dashboard .chart-container .chart-header .metric .metric-icon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-  max-width: 600px;
+  font-size: 18px;
+  flex-shrink: 0;
 }
-.page.my-profile .profile-card label {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: bold;
+.page.dashboard .chart-container .chart-header .metric .metric-label {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
 }
-.page.my-profile .profile-card input {
-  width: 100%;
-  padding: 10px;
-  margin-bottom: 15px;
+.page.dashboard .chart-container .chart-header .metric .metric-value {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.page.dashboard .chart-container .chart-header .metric--students .metric-icon {
+  background: rgba(26, 115, 232, 0.1);
+  color: #1a73e8;
+}
+.page.dashboard .chart-container .chart-header .metric--engineering .metric-icon {
+  background: rgba(0, 195, 138, 0.1);
+  color: #00c38a;
+}
+.page.dashboard .chart-container .chart-header .metric--arts .metric-icon {
+  background: rgba(255, 107, 0, 0.1);
+  color: #ff6b00;
+}
+.page.dashboard .chart-container .chart-header .metric--business .metric-icon {
+  background: rgba(142, 68, 239, 0.1);
+  color: #8e44ef;
+}
+.page.dashboard .chart-container .chart-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+.page.dashboard .chart-container .chart-section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.page.dashboard .chart-container .chart-section h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 20px 0;
+}
+.page.dashboard .chart-container .chart-main {
+  height: 300px;
+}
+.page.dashboard .chart-container .chart-detail {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+.page.dashboard .chart-container .chart-detail .bar-chart {
+  height: 360px;
+}
+.page.dashboard .chart-container .chart-detail .pie-chart {
+  height: 360px;
+}
+.page.dashboard .chart-container .pie-chart {
+  width: 420px;
+  height: 420px;
+}
+.page.dashboard .chart-container .bar-chart {
+  width: 520px;
+  height: 380px;
+}
+.page.dashboard .chart-container .year-selector {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.page.dashboard .chart-container .year-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.page.dashboard .chart-container .year-select {
+  padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid #ccc;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #fff;
+  font-size: 14px;
 }
-.page.my-profile .profile-card button {
-  padding: 10px 15px;
+.page.dashboard .chart-container .status-loading {
+  color: #666;
+}
+.page.dashboard .chart-container .status-error {
+  color: crimson;
+}
+.page.dashboard .chart-container .totals-summary {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.page.dashboard .chart-container .summary-chip {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.page.dashboard .chart-container .summary-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+.page.dashboard .chart-container .chip-label {
+  font-size: 12px;
+  color: #666;
+}
+.page.dashboard .chart-container .chip-count {
+  font-weight: 700;
+  font-size: 16px;
+}
+.page.dashboard .recent-activities {
+  margin-top: 20px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+.page.dashboard .recent-activities h3 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  color: #1e293b;
+}
+.page.dashboard .recent-activities .no-activity {
+  color: #64748b;
+  font-size: 14px;
+}
+.page.dashboard .recent-activities .activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.page.dashboard .recent-activities .activity-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.02);
+  transition: background-color 0.15s ease;
+}
+.page.dashboard .recent-activities .activity-item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.page.dashboard .recent-activities .activity-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.page.dashboard .recent-activities .activity-content {
+  flex: 1;
+  min-width: 0;
+}
+.page.dashboard .recent-activities .activity-title {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+.page.dashboard .recent-activities .activity-title strong {
+  font-weight: 600;
+  color: #1e293b;
+}
+.page.dashboard .recent-activities .activity-model {
+  color: #64748b;
+  margin-left: 4px;
+}
+.page.dashboard .recent-activities .activity-meta {
+  font-size: 12px;
+  color: #64748b;
+}
+.page.dashboard .recent-activities .activity-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 8px 28px rgba(16, 42, 67, 0.04);
+  border: 1px solid rgba(15, 23, 42, 0.03);
+}
+.page.dashboard .recent-activities .activity-card h4 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  color: #213547;
+}
+.page.dashboard .recent-activities .activity-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  row-gap: 14px;
+}
+.page.dashboard .recent-activities .activity-card li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.page.dashboard .recent-activities .activity-card li > div:first-child {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #fff !important;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed) !important;
+  flex: 0 0 44px;
+  box-shadow: 0 6px 18px rgba(12, 32, 63, 0.06);
+}
+.page.dashboard .recent-activities .activity-card:nth-child(2) li > div:first-child {
+  background: linear-gradient(135deg, #34d399, #10b981) !important;
+}
+.page.dashboard .recent-activities .activity-card li > div:nth-child(2) {
+  flex: 1;
+}
+.page.dashboard .recent-activities .activity-card .badge {
+  background: #f1f5f9;
+  color: #334155;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.page.dashboard {
+  /* Modal / list styles for interactive bar details */
+}
+.page.dashboard .modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 20, 30, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.page.dashboard .modal {
+  width: 92%;
+  max-width: 820px;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 18px 60px rgba(12, 32, 63, 0.2);
+}
+.page.dashboard .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.04);
+}
+.page.dashboard .modal-body {
+  padding: 14px 18px;
+  max-height: 64vh;
+  overflow: auto;
+}
+.page.dashboard .modal-body .list-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.page.dashboard .modal-body .list-plain li {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.03);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.page.dashboard .close {
+  background: transparent;
   border: none;
-  border-radius: 6px;
-  font-weight: bold;
+  font-size: 20px;
   cursor: pointer;
 }
-.page.my-profile .profile-card button.save {
-  background: #007bff;
-  color: #fff;
+@media (max-width: 1100px) {
+  .page.dashboard .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .page.dashboard .recent-activities {
+    grid-template-columns: 1fr;
+  }
 }
-.page.my-profile .profile-card button.save:hover {
-  background: #0056b3;
+@media (max-width: 640px) {
+  .page.dashboard {
+    padding: 14px;
+  }
+  .page.dashboard .stats {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .page.dashboard .chart-container {
+    padding: 16px;
+  }
 }
-.page.my-profile .profile-card button.password {
-  background: #e67e22;
-  color: #fff;
+
+/*
+  Lightweight page overrides to improve table fit for Student/Faculty pages
+  - Kept minimal and safe: no imports of large page SCSS files to avoid compile issues
+  - Adjusts padding, font-size, layout strategy and small responsive hides
+*/
+.page.student-profiles .table-container table,
+.page.faculty-profiles .data-table {
+  table-layout: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
 }
-.page.my-profile .profile-card button.password:hover {
-  background: #ca6f1e;
+
+.page.student-profiles .table-container th,
+.page.student-profiles .table-container td,
+.page.faculty-profiles .data-table th,
+.page.faculty-profiles .data-table td {
+  padding: 4px 6px !important;
+  font-size: 11px !important;
+  vertical-align: middle !important;
+  white-space: normal !important; /* allow wrap */
+  overflow-wrap: anywhere !important;
+}
+
+/* Make action column compact */
+.page.student-profiles .table-container td:last-child,
+.page.faculty-profiles .data-table td:last-child {
+  white-space: nowrap !important;
+  width: 90px !important;
+}
+
+/* Header controls: ensure the component header actions align correctly without full imports */
+.page.student-profiles .profiles-header .profiles-actions,
+.page.student-profiles .page-header .profiles-actions,
+.page.faculty-profiles .page-header .header-actions,
+.page.faculty-profiles .top-controls {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  background: #fff !important;
+  border-radius: 10px !important;
+  padding: 8px !important;
+}
+
+/* Responsive: progressively hide less-important columns to avoid horizontal scroll */
+@media (max-width: 1500px) {
+  .page.student-profiles .table-container th:nth-child(9),
+  .page.student-profiles .table-container td:nth-child(9),
+  .page.student-profiles .table-container th:nth-child(8),
+  .page.student-profiles .table-container td:nth-child(8),
+  .page.faculty-profiles .data-table th:nth-child(4),
+  .page.faculty-profiles .data-table td:nth-child(4),
+  .page.faculty-profiles .data-table th:nth-child(5),
+  .page.faculty-profiles .data-table td:nth-child(5) {
+    display: none !important;
+  }
+}
+@media (max-width: 1200px) {
+  .page.student-profiles .table-container th:nth-child(6),
+  .page.student-profiles .table-container td:nth-child(6),
+  .page.student-profiles .table-container th:nth-child(7),
+  .page.student-profiles .table-container td:nth-child(7),
+  .page.faculty-profiles .data-table th:nth-child(6),
+  .page.faculty-profiles .data-table td:nth-child(6) {
+    display: none !important;
+  }
+}
+@media (max-width: 900px) {
+  .page.student-profiles .table-container,
+  .page.faculty-profiles .table-container {
+    overflow-x: auto !important;
+  }
 }

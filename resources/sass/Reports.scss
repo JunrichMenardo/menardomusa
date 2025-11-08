@@ -1,0 +1,23 @@
+/* Minimal styles for Reports page */
+.page.reports-page {
+  padding: 16px;
+}
+.page.reports-page .muted { color: #666; margin-top: -8px; }
+.tabs { display: flex; gap: 8px; margin: 16px 0; }
+.tabs button { padding: 8px 12px; border-radius: 18px; border: 1px solid rgba(0,0,0,0.06); background: #fff; cursor: pointer; }
+.tabs button.active { background: #f3f6fb; border-color: rgba(0,0,0,0.08); }
+.report-card { background: #fff; padding: 16px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.06); }
+.report-card-header { display:flex; justify-content:space-between; align-items:center; }
+.report-controls { display:flex; gap:12px; align-items:center; }
+.report-controls select { padding:6px 8px; border-radius:6px; }
+.report-controls .search-input { padding:8px 10px; border-radius:8px; border:1px solid rgba(0,0,0,0.08); min-width:280px; }
+.report-controls .primary { background:#2b6ef6; color:#fff; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; }
+.report-summary { margin:12px 0; background:#f0f6ff; padding:12px; border-radius:6px; }
+.table-wrap { overflow:auto; }
+.report-table { width:100%; border-collapse:collapse; }
+.report-table th, .report-table td { padding:10px 12px; border-bottom:1px solid rgba(0,0,0,0.04); text-align:left; }
+.report-table thead th { background:transparent; font-weight:600; }
+
+@media (max-width: 900px) {
+  .report-card-header { flex-direction:column; gap:12px; align-items:flex-start; }
+}

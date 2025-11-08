@@ -5,6 +5,7 @@ import Navbar from "./Navbar";
 import Dashboard from "./Dashboard";
 import FacultyProfiles from "./FacultyProfiles";
 import StudentProfiles from "./StudentProfiles";
+import Reports from "./Reports";
 import SystemSettings from "./SystemSettings";
 import MyProfile from "./MyProfile";
 import Login from "./Login";
@@ -77,6 +78,7 @@ function AppRouterInner() {
                     <Route path="/student-profiles" element={<ProtectedRoute><StudentProfiles /></ProtectedRoute>} />
                     <Route path="/system-settings" element={<ProtectedRoute><SystemSettings /></ProtectedRoute>} />
                     <Route path="/my-profile" element={<ProtectedRoute><MyProfile /></ProtectedRoute>} />
+                    <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
                 </Routes>
             </div>
         </div>
