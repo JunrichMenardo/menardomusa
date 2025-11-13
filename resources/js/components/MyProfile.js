@@ -18,6 +18,9 @@ function MyProfile() {
   });
 
   const [message, setMessage] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = React.useRef(null);
 
   // Fetch current user profile on mount
   useEffect(() => {
@@ -27,6 +30,55 @@ function MyProfile() {
       .then((res) => setProfile(res.data))
       .catch((err) => console.error(err));
   }, []);
+
+  // keep avatarUrl in sync with profile if present
+  useEffect(() => {
+    if (profile && profile.avatar) setAvatarUrl(profile.avatar);
+  }, [profile]);
+
+  const getInitials = (fullName) => {
+    if (!fullName) return 'U';
+    const parts = fullName.split(' ').filter(Boolean);
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  };
+
+  const triggerAvatarSelect = () => {
+    if (fileInputRef.current) fileInputRef.current.click();
+  };
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    // preview immediately
+    const tempUrl = URL.createObjectURL(file);
+    setAvatarUrl(tempUrl);
+    // attempt upload to API (best-effort)
+    try {
+      setUploading(true);
+      const token = localStorage.getItem('token');
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const fd = new FormData();
+      fd.append('avatar', file);
+      const res = await axios.post('/api/profile/avatar', fd, { headers, headers: { ...headers, 'Content-Type': 'multipart/form-data' } });
+      // if API returns new avatar URL, set it
+      const newUrl = res.data?.avatar || res.data?.url || null;
+      if (newUrl) {
+        setAvatarUrl(newUrl);
+        setProfile(prev => ({ ...prev, avatar: newUrl }));
+        setMessage('✅ Avatar updated');
+      } else {
+        setMessage('✅ Avatar uploaded');
+      }
+    } catch (err) {
+      console.error('Avatar upload failed', err.response?.data || err.message || err);
+      setMessage('❌ Failed to upload avatar');
+    } finally {
+      setUploading(false);
+      // reset file input value so the same file can be re-selected if needed
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   // Handle profile updates
   const handleProfileChange = (e) => {
@@ -70,9 +122,31 @@ function MyProfile() {
 
   return (
     <div className="page my-profile">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2>My Profile</h2>
-        <button onClick={handleLogout} style={{ background: '#e74c3c', color: '#fff', padding: '8px 12px', borderRadius: 6, border: 'none' }}>Logout</button>
+      <div className="profile-card">
+        <div className="profile-left">
+          <div className="avatar-wrapper">
+            <div className="avatar">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="avatar" />
+              ) : (
+                <span className="initials">{getInitials(profile.name)}</span>
+              )}
+              <button type="button" className="avatar-upload" onClick={triggerAvatarSelect} title="Change avatar">📷</button>
+              <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
+            </div>
+          </div>
+        </div>
+        <div className="profile-right">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h2>{profile.name || 'My Profile'}</h2>
+              <p className="subtitle">{profile.email}</p>
+            </div>
+            <div>
+              <button onClick={handleLogout} className="logout-btn">Logout</button>
+            </div>
+          </div>
+        </div>
       </div>
       {message && <p className="message">{message}</p>}
 

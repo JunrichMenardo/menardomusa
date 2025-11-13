@@ -394,6 +394,37 @@ function StudentProfiles() {
         window.addEventListener('student-updated', onUpdated);
         window.addEventListener('student-deleted', onDeleted);
         window.addEventListener('student-archived', onArchived);
+        const onRestored = async (e) => {
+            // support either { id } or full { record } in event.detail
+            const id = e?.detail?.id ?? null;
+            const record = e?.detail?.record ?? null;
+            if (!id && !record) return;
+            try {
+                const token = localStorage.getItem('token');
+                const headers = token ? { Authorization: `Bearer ${token}`, Accept: 'application/json' } : { Accept: 'application/json' };
+
+                let student = record;
+                if (!student && id) {
+                    const res = await axios.get(`/api/students/${id}`, { headers });
+                    student = res.data;
+                }
+
+                if (!student) return;
+                setStudents(prev => {
+                    if (prev.find(s => String(s.id) === String(student.id))) return prev;
+                    return [...prev, student];
+                });
+                if (student.academic_year_id && String(student.academic_year_id) === String(selectedYearId)) {
+                    setStudentsByYear(prev => {
+                        if (prev.find(s => String(s.id) === String(student.id))) return prev;
+                        return [...prev, student];
+                    });
+                }
+            } catch (err) {
+                console.warn('Failed to fetch restored student', err);
+            }
+        };
+        window.addEventListener('student-restored', onRestored);
         // also respond to academic-year membership changes by re-fetching when applicable
         const onYearMembers = (e) => {
             const yearId = e?.detail?.yearId || e?.detail || null;
@@ -412,43 +443,53 @@ function StudentProfiles() {
             window.removeEventListener('student-updated', onUpdated);
             window.removeEventListener('student-deleted', onDeleted);
             window.removeEventListener('student-archived', onArchived);
+            window.removeEventListener('student-restored', onRestored);
             window.removeEventListener('academic-year-members-updated', onYearMembers);
         };
     }, [selectedYearId]);
 
     return (
         <div className="page student-profiles">
-            <h2>Student Profiles</h2>
 
             {/* debug output removed */}
 
-            {/* Add button and modal trigger - search input spans the header */}
-            <div className="profiles-header">
-                <div className="profiles-actions">
-                    <button className="primary" onClick={() => { setEditingId(null); setForm({ student_id: "", first_name: "", last_name: "", gender: "", birthdate: "", email: "", phone: "", course_id: "", department_id: "", year_level: "", academic_year_id: "" }); setShowAddModal(true); }}>+ Add Student</button>
+            {/* Header: title + add button; actions-bar with search + filters */}
+            <div className="page-header">
+                <div className="title-section">
+                    <h2>Student Profiles</h2>
+                    <p className="subtitle">Manage and view all students</p>
+                </div>
+                <div className="header-actions">
+                    <button className="btn-add" onClick={() => { setEditingId(null); setForm({ student_id: "", first_name: "", last_name: "", gender: "", birthdate: "", email: "", phone: "", course_id: "", department_id: "", year_level: "", academic_year_id: "" }); setShowAddModal(true); }}>+ Add Student</button>
+                </div>
+            </div>
 
-                    <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)} className="select-filter">
+            <div className="actions-bar">
+                <div className="search-section">
+                    <div className="search-wrapper">
+                        <i className="fas fa-search"></i>
+                        <input
+                            type="search"
+                            placeholder="Search students by name, id, email, course or department..."
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            className="search-input"
+                        />
+                    </div>
+                </div>
+
+                <div className="filters-section">
+                    <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)} className="filter-select">
                         <option value="">All Courses</option>
                         {courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
 
-                    <select value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)} className="select-filter">
+                    <select value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)} className="filter-select">
                         <option value="">All Departments</option>
                         {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </select>
 
-                    <input
-                        type="search"
-                        placeholder="Search students by name, id, email, course or department..."
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                        className="search-input"
-                    />
-                </div>
-
-                <div className="year-filter">
-                    <label>Show students for year:</label>
-                    <select value={selectedYearId} onChange={e => setSelectedYearId(e.target.value)}>
+                    <select value={selectedYearId} onChange={e => setSelectedYearId(e.target.value)} className="filter-select">
                         {academicYears.map(y => <option key={y.id} value={y.id}>{y.year}</option>)}
                     </select>
                 </div>

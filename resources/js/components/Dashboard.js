@@ -551,7 +551,7 @@ function Dashboard() {
                 <div className="chart-header">
                     <div className="chart-grid">
                         <div className="chart-section">
-                            <h3>Students per Course</h3>
+                            <h3>Overview</h3>
                             <div className="chart-main">
                                 <Bar ref={chartRef} data={data} options={options} onClick={(evt, elements) => handleBarClick(evt, elements)} />
                             </div>
@@ -606,9 +606,9 @@ function Dashboard() {
                 </div>
 
                 {/* Totals row: clickable summary chips for quick interaction */}
-            <div className="chart-header">
+                <div className="chart-header">
                 <div className="chart-title">
-                    <h3>Students per Course</h3>
+                    <h3>Overview</h3>
                 </div>
                 <div className="chart-metrics">
                     <div className="metric metric--students">

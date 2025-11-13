@@ -38,7 +38,28 @@ function FacultyProfiles() {
 
         // fetch academic years for selection
         axios.get('/api/academic-years', { headers })
-            .then(res => setAcademicYears(res.data))
+            .then(res => {
+                const years = res.data || [];
+                setAcademicYears(years);
+                try {
+                    // Prefer a persisted selection if available
+                    const persisted = localStorage.getItem('lastCreatedAcademicYearId');
+                    if (persisted && years.find(y => String(y.id) === String(persisted))) {
+                        setSelectedYearId(String(persisted));
+                    } else if (years.length > 0) {
+                        // choose the most recent/advanced year; fall back to highest id
+                        const latest = years.reduce((a, b) => {
+                            const aid = Number(a.id || 0);
+                            const bid = Number(b.id || 0);
+                            return (aid >= bid) ? a : b;
+                        }, years[0]);
+                        setSelectedYearId(String(latest.id));
+                        try { localStorage.setItem('lastCreatedAcademicYearId', String(latest.id)); } catch (e) { /* ignore */ }
+                    }
+                } catch (e) {
+                    console.warn('Failed to auto-select academic year', e);
+                }
+            })
             .catch(err => console.error('Error fetching academic years:', err));
 
         // archived faculties are not fetched here anymore
@@ -259,6 +280,30 @@ function FacultyProfiles() {
         window.addEventListener('faculty-updated', onUpdated);
         window.addEventListener('faculty-deleted', onDeleted);
         window.addEventListener('faculty-archived', onArchived);
+        const onRestored = async (e) => {
+            const id = e?.detail?.id || e?.detail || null;
+            if (!id) return;
+            try {
+                const token = localStorage.getItem('token');
+                const headers = token ? { Accept: 'application/json', Authorization: `Bearer ${token}` } : { Accept: 'application/json' };
+                const res = await axios.get(`/api/faculties/${id}`, { headers });
+                const faculty = res.data;
+                if (!faculty) return;
+                setFaculties(prev => {
+                    if (prev.find(f => String(f.id) === String(faculty.id))) return prev;
+                    return [...prev, faculty];
+                });
+                if (faculty.academic_year_id && String(faculty.academic_year_id) === String(selectedYearId)) {
+                    setFacultiesByYear(prev => {
+                        if (prev.find(f => String(f.id) === String(faculty.id))) return prev;
+                        return [...prev, faculty];
+                    });
+                }
+            } catch (err) {
+                console.warn('Failed to fetch restored faculty', err);
+            }
+        };
+        window.addEventListener('faculty-restored', onRestored);
 
         const onYearMembers = (e) => {
             const yearId = e?.detail?.yearId || e?.detail || null;
@@ -277,6 +322,7 @@ function FacultyProfiles() {
             window.removeEventListener('faculty-updated', onUpdated);
             window.removeEventListener('faculty-deleted', onDeleted);
             window.removeEventListener('faculty-archived', onArchived);
+            window.removeEventListener('faculty-restored', onRestored);
             window.removeEventListener('academic-year-members-updated', onYearMembers);
         };
     }, [selectedYearId]);
@@ -317,7 +363,7 @@ function FacultyProfiles() {
                 </div>
                 <div className="header-actions">
                     <button 
-                        className="add-btn" 
+                        className="btn-add" 
                         onClick={() => { 
                             setEditingId(null); 
                             setForm({ 
@@ -360,8 +406,11 @@ function FacultyProfiles() {
                     </select>
 
                     <select value={selectedYearId} onChange={e => setSelectedYearId(e.target.value)} className="filter-select">
-                        <option value="">All Academic Years</option>
-                        {academicYears.map(y => <option key={y.id} value={y.id}>{y.year}</option>)}
+                        {academicYears && academicYears.length > 0 ? (
+                            academicYears.map(y => <option key={y.id} value={y.id}>{y.year}</option>)
+                        ) : (
+                            <option value="" disabled>No Academic Years</option>
+                        )}
                     </select>
                 </div>
             </div>
@@ -380,9 +429,9 @@ function FacultyProfiles() {
                             <th className="text-center">#</th>
                             <th>Faculty ID</th>
                             <th>Full Name</th>
+                            <th>Email</th>
                             <th>Department</th>
                             <th>Position</th>
-                            <th>Status</th>
                             <th className="text-right">Actions</th>
                         </tr>
                     </thead>
@@ -425,8 +474,10 @@ function FacultyProfiles() {
                                     <td>
                                         <div className="faculty-name" onClick={() => showFacultyDetails(f)}>
                                             {f.name}
-                                            <span className="email">{f.email}</span>
                                         </div>
+                                    </td>
+                                    <td>
+                                        <div className="faculty-email">{f.email || '—'}</div>
                                     </td>
                                     <td>
                                         {(f.department && typeof f.department === 'object' && f.department.name) ? f.department.name
@@ -434,38 +485,12 @@ function FacultyProfiles() {
                                             : (f.department_id ? (departments.find(d => String(d.id) === String(f.department_id))?.name || 'N/A') : 'N/A')}
                                     </td>
                                     <td>{f.position}</td>
-                                    <td>
-                                        <span className="status-badge active">Active</span>
-                                    </td>
                                     <td className="actions text-right">
-                                        <button 
-                                            className="action-btn view" 
-                                            onClick={() => showFacultyDetails(f)}
-                                            title="View Details"
-                                        >
-                                            <i className="fas fa-eye"></i>
-                                        </button>
-                                        <button 
-                                            className="action-btn edit" 
-                                            onClick={() => startEdit(f)}
-                                            title="Edit Faculty"
-                                        >
-                                            <i className="fas fa-pencil-alt"></i>
-                                        </button>
-                                        <button 
-                                            className="action-btn archive" 
-                                            onClick={() => archiveFaculty(f.id)}
-                                            title="Archive Faculty"
-                                        >
-                                            <i className="fas fa-archive"></i>
-                                        </button>
-                                        <button 
-                                            className="action-btn delete" 
-                                            onClick={() => deleteFaculty(f.id)}
-                                            title="Delete Faculty"
-                                        >
-                                            <i className="fas fa-trash-alt"></i>
-                                        </button>
+                                        <div className="action-stack">
+                                            <button className="edit-btn" onClick={() => startEdit(f)}>Edit</button>
+                                            <button className="delete-btn" onClick={() => deleteFaculty(f.id)}>Delete</button>
+                                            <button className="archive-btn" onClick={() => archiveFaculty(f.id)}>Archive</button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -479,80 +504,93 @@ function FacultyProfiles() {
                     <div className="modal edit-modal" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
                             <h3>{editingId ? 'Edit Faculty Member' : 'Add New Faculty Member'}</h3>
-                            <button className="close-btn" onClick={() => { setShowAddModal(false); setEditingId(null); }}>
-                                <i className="fas fa-times"></i>
+                            <button className="close" onClick={() => { setShowAddModal(false); setEditingId(null); }}>
+                                ×
                             </button>
                         </div>
                         <div className="modal-body">
-                            <form onSubmit={async (e) => { try { await handleSubmit(e); setShowAddModal(false); } catch (err) { /* keep modal open on error */ } }} className="form-grid">
-                                <div className="form-group">
-                                    <label>First Name</label>
-                                    <input type="text" name="first_name" value={form.first_name} onChange={handleChange} required />
-                                </div>
+                            <form onSubmit={async (e) => { try { await handleSubmit(e); setShowAddModal(false); } catch (err) { /* keep modal open on error */ } }} className="student-form">
+                                <input
+                                    type="text"
+                                    name="first_name"
+                                    value={form.first_name}
+                                    placeholder="First Name"
+                                    onChange={handleChange}
+                                    required
+                                />
 
-                                <div className="form-group">
-                                    <label>Last Name</label>
-                                    <input type="text" name="last_name" value={form.last_name} onChange={handleChange} required />
-                                </div>
+                                <input
+                                    type="text"
+                                    name="faculty_id"
+                                    value={form.faculty_id}
+                                    placeholder="Faculty ID"
+                                    onChange={handleChange}
+                                    required={!editingId}
+                                    disabled={!!editingId}
+                                />
 
-                                <div className="form-group">
-                                    <label>Faculty ID</label>
-                                    <input type="text" name="faculty_id" value={form.faculty_id} onChange={handleChange} required />
-                                </div>
+                                <input
+                                    type="text"
+                                    name="last_name"
+                                    value={form.last_name}
+                                    placeholder="Last Name"
+                                    onChange={handleChange}
+                                    required
+                                />
 
-                                <div className="form-group">
-                                    <label>Gender</label>
-                                    <select name="gender" value={form.gender} onChange={handleChange} required>
-                                        <option value="">Select Gender</option>
-                                        <option value="Male">Male</option>
-                                        <option value="Female">Female</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                </div>
+                                <select name="gender" value={form.gender} onChange={handleChange} required>
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
 
-                                <div className="form-group">
-                                    <label>Birthdate</label>
-                                    <input type="date" name="birthdate" value={form.birthdate} onChange={handleChange} required={!editingId} />
-                                </div>
+                                <input
+                                    type="date"
+                                    name="birthdate"
+                                    value={form.birthdate}
+                                    onChange={handleChange}
+                                    required={!editingId}
+                                />
 
-                                <div className="form-group">
-                                    <label>Email</label>
-                                    <input type="email" name="email" value={form.email} onChange={handleChange} required />
-                                </div>
+                                <input
+                                    type="email"
+                                    name="email"
+                                    value={form.email}
+                                    placeholder="Email"
+                                    onChange={handleChange}
+                                    required
+                                />
 
-                                <div className="form-group">
-                                    <label>Department</label>
-                                    <select name="department_id" value={form.department_id} onChange={handleChange} required>
-                                        <option value="">Select Department</option>
-                                        {departments.map(dep => <option key={dep.id} value={dep.id}>{dep.name}</option>)}
-                                    </select>
-                                </div>
+                                <select name="department_id" value={form.department_id} onChange={handleChange} required>
+                                    <option value="">Select Department</option>
+                                    {departments.map(dep => (
+                                        <option key={dep.id} value={dep.id}>{dep.name}</option>
+                                    ))}
+                                </select>
 
-                                <div className="form-group">
-                                    <label>Academic Year</label>
-                                    <select name="academic_year_id" value={form.academic_year_id || ''} onChange={handleChange}>
-                                        <option value="">Select Academic Year</option>
-                                        {academicYears.map(y => <option key={y.id} value={y.id}>{y.year}</option>)}
-                                    </select>
-                                </div>
+                                <select name="academic_year_id" value={form.academic_year_id || ''} onChange={handleChange}>
+                                    <option value="">Select Academic Year</option>
+                                    {academicYears.map(y => (
+                                        <option key={y.id} value={y.id}>{y.year}</option>
+                                    ))}
+                                </select>
 
-                                <div className="form-group">
-                                    <label>Position</label>
-                                    <select name="position" value={form.position} onChange={handleChange} required>
-                                        <option value="">Select Position</option>
-                                        <option value="Professor">Professor</option>
-                                        <option value="Associate Professor">Associate Professor</option>
-                                        <option value="Assistant Professor">Assistant Professor</option>
-                                        <option value="Lecturer">Lecturer</option>
-                                        <option value="Dean">Dean</option>
-                                        <option value="Staff">Staff</option>
-                                    </select>
+                                <select name="position" value={form.position} onChange={handleChange} required>
+                                    <option value="">Select Position</option>
+                                    <option value="Professor">Professor</option>
+                                    <option value="Associate Professor">Associate Professor</option>
+                                    <option value="Assistant Professor">Assistant Professor</option>
+                                    <option value="Lecturer">Lecturer</option>
+                                    <option value="Dean">Dean</option>
+                                    <option value="Staff">Staff</option>
+                                </select>
+
+                                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                                    <button type="button" className="btn-cancel" onClick={() => { setShowAddModal(false); setEditingId(null); }}>Cancel</button>
+                                    <button type="submit" className="btn-add">{editingId ? 'Save Changes' : 'Add Faculty'}</button>
                                 </div>
                             </form>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="btn btn-secondary" onClick={() => { setShowAddModal(false); setEditingId(null); }}>Cancel</button>
-                            <button className="btn btn-primary" onClick={handleSubmit}>{editingId ? 'Save Changes' : 'Add Faculty'}</button>
                         </div>
                     </div>
                 </div>
@@ -564,8 +602,8 @@ function FacultyProfiles() {
                     <div className="modal details-modal" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
                             <h3>Faculty Details</h3>
-                            <button className="close-btn" onClick={() => setShowDetailsModal(false)}>
-                                <i className="fas fa-times"></i>
+                            <button className="close" onClick={() => setShowDetailsModal(false)}>
+                                ×
                             </button>
                         </div>
                         <div className="modal-body">

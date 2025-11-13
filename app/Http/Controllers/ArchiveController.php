@@ -20,7 +20,15 @@ class ArchiveController extends Controller
     public function archiveStudent($id)
     {
         $student = Student::findOrFail($id);
-        $archived = ArchivedStudent::create($student->toArray());
+        // Create archived copy preserving all fields (including nullable ones)
+        $data = $student->toArray();
+        // Ensure timestamps are included in the archived record
+        $data['created_at'] = $student->created_at;
+        $data['updated_at'] = $student->updated_at;
+
+        $archived = ArchivedStudent::create($data);
+
+        // remove the original student
         $student->delete();
 
         return response()->json($archived, 201);
@@ -70,10 +78,25 @@ class ArchiveController extends Controller
     public function restoreStudent($id)
     {
         $archived = ArchivedStudent::findOrFail($id);
-        Student::create($archived->toArray());
+        $data = $archived->toArray();
+        // remove archived table's primary key so a new student id will be generated
+        unset($data['id']);
+
+        // create the student preserving all columns present on the archived record
+        $student = Student::create($data);
+
+        // restore original timestamps if present
+        if (isset($archived->created_at)) $student->created_at = $archived->created_at;
+        if (isset($archived->updated_at)) $student->updated_at = $archived->updated_at;
+        $student->save();
+
+        // remove the archived record after restoring
         $archived->delete();
 
-        return response()->json(['message' => 'Student restored']);
+        // eager-load relations that the frontend expects (if present)
+        try { $student->load('department', 'academicYears'); } catch (\Throwable $e) { /* ignore if relations missing */ }
+
+        return response()->json($student);
     }
 
     public function restoreFaculty($id)

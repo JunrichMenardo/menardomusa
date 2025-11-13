@@ -224,14 +224,112 @@
     .search-input { padding: 8px 10px; border-radius: 8px; border: 1px solid #e6e9ec; }
 
     /* Enrollment picker blocks used in Year modal */
-    .enrollment-block { margin-top: 12px; border-top: 1px solid rgba(0,0,0,0.06); padding-top: 12px; }
+    /* Enrollment block: left-align the pickers so they sit under the heading
+       instead of being pushed to the right. Use a horizontal flex layout on
+       wide viewports and fall back to stacking on smaller screens. */
+    .enrollment-block {
+      margin-top: 12px;
+      border-top: 1px solid rgba(0,0,0,0.06);
+      padding-top: 12px;
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      justify-content: flex-start; /* ensure pickers start at left */
+      width: 100%;
+      box-sizing: border-box;
+    }
     .enrollment-block h4 { margin: 8px 0; font-size: 16px; }
     .checkbox-row { display: block; margin-bottom: 12px; }
 
-    .picker-row { display: flex; gap: 16px; margin-top: 8px; align-items: flex-start; }
+    .picker-row { display: flex; gap: 24px; margin-top: 12px; align-items: flex-start; }
     .picker { background: #fff; border-radius: 8px; padding: 8px; border: 1px solid rgba(0,0,0,0.04); }
-    .picker--students { flex: 1 1 auto; }
-    .picker--faculties { width: 320px; }
+    /* Make folder pickers behave like the picker components: two-column layout */
+    .folder--students { flex: 1 1 0; }
+    .folder--faculties { flex: 0 0 380px; }
+
+    /* Folder button used for Students / Faculties pickers: large folder icon + meta */
+    .folder { display: flex; flex-direction: column; }
+
+    .folder-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 1px solid rgba(0,0,0,0.06);
+      border-radius: 8px;
+      cursor: pointer;
+      color: #0b2b3a;
+      font-weight: 600;
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .folder-labels { display: flex; flex-direction: column; align-items: flex-start; }
+
+    .folder-btn .folder-icon {
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      color: #374151; /* subtle charcoal */
+    }
+
+    .folder-content {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.04);
+      background: #ffffff;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+    }
+
+    .picker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+    .picker-controls { display: flex; gap: 8px; align-items: center; }
+
+    .picker-list { max-height: 300px; overflow: auto; border: 1px solid rgba(0,0,0,0.06); padding: 10px; background: #fbfbfc; border-radius: 6px; box-sizing: border-box; min-width: 0; }
+
+    .picker-group-header { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #fbfbfb; border-radius: 4px; margin-bottom: 8px; }
+    .group-toggle { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid rgba(0,0,0,0.08); background: #fff; cursor: pointer; }
+    .group-label { font-weight: 700; }
+    .group-count { font-size: 12px; color: #6b7280; margin-left: 8px; }
+
+    .picker-group-list { padding-left: 36px; }
+
+    .picker-count { font-size: 12px; color: #666; margin-top: 6px; }
+
+    @media (max-width: 1100px) {
+      .picker-row { flex-direction: column; }
+      .folder--faculties { flex: 1 1 0; }
+      .folder--students { flex: 1 1 0; }
+    }
+
+    /* Folder button used for Students / Faculties pickers: large folder icon + meta */
+    .folder { display: flex; flex-direction: column; }
+
+    .folder-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 1px solid rgba(0,0,0,0.04);
+      border-radius: 8px;
+      cursor: pointer;
+      color: #0b2b3a;
+      font-weight: 600;
+    }
+
+    .folder-btn .folder-icon {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      color: #4b5563; /* subtle charcoal */
+    }
+
+    .folder-title { margin: 0; font-weight: 700; }
+    .folder-meta { font-size: 12px; color: #666; }
+
+    .folder-btn.open { background: #f8fafc; }
 
     .picker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
     .picker-title { font-weight: 600; min-width: 0; flex: 1 1 auto; }

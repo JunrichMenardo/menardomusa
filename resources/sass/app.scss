@@ -1,335 +1,405 @@
-/* Modernized global styles (blue + green theme) */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
-/* Font Awesome for icons (imported into compiled CSS so no HTML change needed) */
-@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css');
-
-:root {
-  /* Theme colors */
-  --bg: #f6f9fb;
-  --surface: #ffffff;
-  --text: #0f1724;
-  --muted: #6b7280;
-  --accent-blue: #0ea5a8; /* teal-blue */
-  --accent-green: #16a34a; /* modern green */
-  --accent-strong: linear-gradient(135deg,var(--accent-blue),#10b981);
-  --sidebar-bg: #05263a;
-  --shadow-1: 0 6px 18px rgba(3, 7, 18, 0.08);
-  --shadow-2: 0 2px 6px rgba(3, 7, 18, 0.06);
-  --radius: 10px;
-  --glass: rgba(255,255,255,0.6);
-}
-
-/* Icon sizing tokens */
-:root {
-  --icon-size: 1rem;
-  --icon-large: 1.25rem;
-}
-
-/* Reset and typography */
-* { box-sizing: border-box; }
-html,body { height: 100%; }
+/* Global reset */
 body {
   margin: 0;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
-  background: var(--bg);
-  color: var(--text);
-  -webkit-font-smoothing:antialiased;
-  -moz-osx-font-smoothing:grayscale;
-  line-height: 1.45;
+  font-family: Arial, sans-serif;
+  background: #f4f6f9;
+  color: #333;
 }
 
-/* Utility: accessible focus */
-:focus { outline: 3px solid rgba(16,185,129,0.12); outline-offset: 2px; }
-a { color: inherit; text-decoration: none; }
+/* Design tokens / CSS variables */
+:root {
+  --sidebar-color: #2c3e50;
+}
 
 /* Navbar */
 .navbar {
-  background: rgba(255,255,255,0.6);
-  backdrop-filter: blur(6px);
-  padding: 12px 20px;
+  background: transparent; /* neutral by default */
+  padding: 8px 16px;
   width: 100%;
   box-sizing: border-box;
   position: sticky;
   top: 0;
-  z-index: 9999;
-  border-bottom: 1px solid rgba(15,23,36,0.04);
+  z-index: 999;
+
+  .navbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    gap: 12px;
+  }
+
+  .brand {
+    flex: 0 0 auto;
+    font-weight: bold;
+  }
+
+  .nav-links {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    align-items: center;
+
+    a, button {
+      background: none;
+      border: none;
+      padding: 8px 10px;
+      cursor: pointer;
+      color: inherit;
+      text-decoration: none;
+      font: inherit;
+    }
+  }
+
+  .nav-search {
+    flex: 0 0 240px;
+    display: flex;
+    justify-content: flex-end;
+
+    input[type="search"] {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+  }
 }
-.navbar .navbar-inner {
-  display:flex;align-items:center;justify-content:space-between;
-  max-width:1200px;margin:0 auto;width:100%;gap:16px;
-}
-.navbar .brand { font-weight:700; font-size:1.05rem; color:var(--accent-blue); }
-.navbar .nav-links { display:flex; gap:12px; align-items:center; }
-.navbar .nav-links a, .navbar .nav-links button {
-  background:none;border:0;padding:8px 10px;border-radius:8px;color:var(--text);cursor:pointer;font:inherit;
+
+/* Responsive tweaks */
+@media (max-width: 880px) {
+  .navbar .nav-links { gap: 10px; }
+  .navbar .nav-search { flex-basis: 160px; }
 }
 
-/* Modern icon and nav tweaks */
-.navbar .brand i, .navbar .nav-links i { margin-right:8px; font-size:var(--icon-large); color:var(--accent-blue); }
-.navbar .nav-links a i, .navbar .nav-links button i { font-size: var(--icon-size); color: rgba(15,23,36,0.6); }
-
-/* Sidebar: make icons consistent and compact */
-.layout .sidebar li a i, .layout .sidebar li a .fa { font-size: var(--icon-large); width: 28px; text-align: center; margin-right: 8px; color: rgba(255,255,255,0.9); }
-.layout .sidebar li a { align-items: center; display:flex; }
-.layout .sidebar li a .label { flex:1; }
-
-/* Make sidebar labels slightly muted and improve active state */
-.layout .sidebar li a .label { color: rgba(255,255,255,0.92); font-weight:600; }
-.layout .sidebar li.active a { background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); box-shadow: inset 3px 0 0 var(--accent-blue); }
-
-/* Card header styling */
-.card .card-header { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
-.card .card-header .title { font-weight:700; color:var(--text); }
-.card .card-header .meta { color:var(--muted); font-size:0.9rem; }
-
-/* Buttons: more variants and accessible sizes */
-.btn { transition: transform .08s ease, box-shadow .12s ease; }
-.btn:active { transform: translateY(0); }
-.btn-lg { padding:12px 18px; font-size:1rem; }
-.btn-sm { padding:6px 10px; font-size:.9rem; }
-.btn-outline { background: transparent; border:1px solid rgba(15,23,36,0.08); color:var(--text); }
-
-/* Inputs with icons */
-.input-group { display:flex; align-items:center; gap:8px; }
-.input-group .fa { color:var(--muted); padding:8px; background:transparent; }
-
-/* Modal / popups styling (non-intrusive) */
-.modal { background: var(--surface); border-radius: 12px; box-shadow: 0 20px 50px rgba(2,6,23,0.18); padding:18px; }
-.modal-backdrop { background: rgba(3,7,18,0.45); }
-
-/* Tables: sticky header with subtle elevation */
-table thead th { position: sticky; top:0; background: rgba(255,255,255,0.98); backdrop-filter: blur(2px); box-shadow: 0 4px 10px rgba(2,6,23,0.04); }
-
-/* Improve form labels, helper text */
-.helper-text { font-size:0.85rem; color:var(--muted); margin-top:6px; }
-
-/* Tiny UI polish: subtle focus rings and hover lifts */
-.card:hover { transform: translateY(-4px); transition: transform .18s ease, box-shadow .18s ease; }
-button:hover, .btn:hover { box-shadow: 0 10px 24px rgba(2,6,23,0.06); }
-
-/* Responsive tweaks: compress sidebar on very small screens */
-@media (max-width:420px) {
-  :root { --icon-large: 1rem; }
-  .layout .sidebar { width: 64px; padding: 18px 8px; }
-  .layout .sidebar .sidebar-subtitle, .layout .sidebar .sidebar-title { display:none; }
-  .layout .sidebar li a { justify-content:center; }
-  .layout .content { margin-left:64px; }
-}
-.navbar .nav-links a:hover, .navbar .nav-links button:hover { background: rgba(14,165,168,0.06); }
-.navbar .nav-search { flex:0 0 260px; display:flex; justify-content:flex-end; }
-.navbar .nav-search input[type=search] {
-  width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(15,23,36,0.08);
-  background: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(250,250,250,0.6));
+@media (max-width: 640px) {
+  .navbar .nav-links { display: none; }
+  .navbar .nav-search { flex-basis: 120px; }
 }
 
 /* Layout */
-.layout { display:flex; min-height:100vh; }
-.layout .sidebar {
-  position:fixed; top:0; left:0; width:200px; height:100vh; padding:22px 14px; /* narrower sidebar */
-  background: linear-gradient(180deg,var(--sidebar-bg),#073047);
-  color:#fff; box-shadow: 4px 0 18px rgba(2,6,23,0.18); z-index:100;
-  transition: transform .25s ease, width .2s ease;
-}
-.layout .sidebar .sidebar-title { font-size:1.15rem; font-weight:700; margin-bottom:6px; }
-.layout .sidebar .sidebar-subtitle { font-size:0.92rem; color:rgba(255,255,255,0.8); margin-bottom:18px; }
-.layout .sidebar ul { list-style:none; padding:0; margin:0; }
-.layout .sidebar li { margin-bottom:12px; }
-.layout .sidebar li a { color:rgba(255,255,255,0.92); display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; transition:background .18s, transform .12s; }
-.layout .sidebar li a:hover { background: rgba(255,255,255,0.04); transform:translateX(4px); }
-.layout .sidebar li.active a { background: rgba(255,255,255,0.07); font-weight:600; }
+.layout {
+  display: flex;
+  min-height: 100vh;
 
-.layout .content {
-  flex:1; padding:28px 32px; margin-left:200px; background:transparent; min-height:100vh; transition:margin-left .25s ease;
-}
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 220px;
+    height: 100vh;
+    background: #2c3e50;
+    color: #fff;
+    padding: 32px 20px 20px 20px;
+    box-shadow: 2px 0 8px rgba(44,62,80,0.08);
+    z-index: 100;
 
-/* Constrain page content into a single centered container so layout/padding
-   can be adjusted without causing horizontal overflow. This ensures header
-   controls wrap and tables can shrink/wrap instead of forcing a scrollbar.
-*/
-.layout .content { box-sizing: border-box; overflow-x: hidden; }
-.layout .content > .page, .layout .content .page-inner, .layout .content .page-wrapper {
-  max-width: 1200px; /* central container width — adjust if you want wider pages */
-  width: 100%;
-  margin: 0 auto; /* center */
-  padding: 0; /* page's internal cards already have padding */
-  box-sizing: border-box;
-}
+    .sidebar-title {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    .sidebar-subtitle {
+      font-size: 0.95rem;
+      color: #bfc9d1;
+      margin-bottom: 18px;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    li {
+      margin-bottom: 16px;
+      a {
+        color: #fff;
+        text-decoration: none;
+        font-size: 1.05rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: color 0.2s;
+        &:hover {
+          color: #f1c40f;
+        }
+      }
+      &.active a {
+        color: #f1c40f;
+        font-weight: bold;
+      }
+    }
+  }
 
-/* Allow header controls and filter area to wrap to multiple rows instead of
-   growing the page beyond the viewport. Also make child controls allowed to
-   shrink so long inputs don't force overflow. */
-.page .page-header, .profiles-header, .top-controls, .profiles-actions, .header-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-  align-items: center !important;
-}
-.page .profiles-header .profiles-actions > *, .top-controls > *, .header-actions > * {
-  min-width: 0 !important; /* allow flex items to shrink */
-}
-
-/* Make the table container explicitly responsive: allow scrolling when must,
-   but prefer wrapping cells and breaking long words so the overall page does
-   not overflow because of a few long items. */
-.table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.table-container table { min-width: 0 !important; table-layout: auto !important; }
-th, td { word-break: break-word; overflow-wrap: anywhere; }
-
-/* Reduce default table cell padding further for very narrow viewports */
-@media (max-width: 900px) {
-  th, td { padding: 6px 8px !important; font-size: 11px !important; }
-}
-
-
-/* Responsive: collapse sidebar on small screens */
-@media (max-width:900px) {
-  .layout .sidebar { transform: translateX(-8%); width:200px; }
-  .layout .content { margin-left:200px; padding:20px; }
-}
-@media (max-width:720px) {
-  .layout .sidebar { transform: translateX(-120%); position:fixed; }
-  .layout .content { margin-left:0; padding:16px; }
-  .navbar .nav-links { display:none; }
-  .navbar .nav-search { flex-basis:120px; }
-}
-
-/* Cards and panels */
-.page.dashboard, .page.faculty-profiles, .page.student-profiles, .page.system-settings, .page.my-profile { padding: 6px 0; }
-.page h2 { margin:0 0 18px 0; font-size:1.3rem; font-weight:700; color:var(--text); }
-.page .cards { display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:18px; }
-.card, .page .section, .page .profile-card, .page form, .page table {
-  background: var(--surface); border-radius:var(--radius); box-shadow:var(--shadow-1); padding:18px;
-}
-.card { display:flex; flex-direction:column; gap:8px; }
-
-/* Forms and inputs */
-input[type=text], input[type=email], input[type=password], input[type=search], select, textarea {
-  width:100%; padding:10px 12px; border-radius:8px; border:1px solid rgba(15,23,36,0.08); background:linear-gradient(180deg,#fff,#fbfdff);
-  transition: box-shadow .12s, border-color .12s, transform .06s; font:inherit; color:var(--text);
-}
-input:focus, select:focus, textarea:focus { border-color: var(--accent-blue); box-shadow: 0 6px 18px rgba(16,165,173,0.08); outline: none; }
-label { display:block; margin-bottom:8px; font-weight:600; color:var(--text); }
-.form-inline { display:flex; gap:12px; align-items:center; }
-.form-inline input, .form-inline select { flex:1; }
-
-/* Buttons */
-button, .btn {
-  display:inline-flex; align-items:center; gap:8px; justify-content:center; padding:10px 14px; border-radius:9px; border:0; cursor:pointer; font-weight:600;
-  transition: transform .12s ease, box-shadow .12s ease, opacity .08s ease;
-}
-.btn-primary, button.primary { background: var(--accent-strong); color: #fff; box-shadow: 0 8px 20px rgba(16,185,129,0.12); }
-.btn-primary:hover, button.primary:hover { transform: translateY(-2px); }
-.btn-green { background: var(--accent-green); color:#fff; }
-.btn-ghost { background:transparent; border:1px solid rgba(15,23,36,0.06); color:var(--text); }
-
-/* Tables */
-table { width:100%; border-collapse:collapse; background:var(--surface); }
-th, td { padding:12px; border-bottom:1px solid rgba(15,23,36,0.04); text-align:left; vertical-align:middle; }
-th { background: rgba(250,250,250,0.7); font-weight:700; color:var(--muted); }
-tr:nth-child(even) td { background: rgba(10,12,14,0.01); }
-
-/* Specific page tweaks retained with improved spacing */
-.page.faculty-profiles form, .page.student-profiles form, .page.system-settings .section, .page.my-profile .profile-card {
-  padding: 20px; border-radius: 12px; box-shadow: var(--shadow-2);
-}
-
-.page.faculty-profiles form button, .page.student-profiles form button, .page.my-profile .profile-card button, .page.system-settings .section .form-inline button {
-  padding:10px 14px; border-radius:10px; font-weight:700;
-}
-.page.faculty-profiles form button { background:var(--accent-blue); color:#fff; }
-.page.faculty-profiles form button:hover { filter:brightness(.98); }
-.page.student-profiles form button { background:var(--accent-green); color:#fff; }
-.page.student-profiles form button:hover { filter:brightness(.98); }
-.page.my-profile .profile-card button.save { background:var(--accent-blue); color:#fff; }
-.page.my-profile .profile-card button.password { background:#fb923c; color:#fff; }
-
-/* Small interactive niceties */
-.chip { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:rgba(14,165,168,0.06); color:var(--accent-blue); font-weight:600; }
-.muted { color:var(--muted); }
-
-/* Accessibility tweaks */
-button:focus, a:focus { box-shadow: 0 0 0 4px rgba(16,185,129,0.08); }
-
-/* Print friendly */
-@media print { .navbar, .layout .sidebar { display:none; } .layout .content { margin:0; padding:0; } }
-
-
-// Page-specific styles
-@import 'Dashboard.scss';
-
-/*
-  Lightweight page overrides to improve table fit for Student/Faculty pages
-  - Kept minimal and safe: no imports of large page SCSS files to avoid compile issues
-  - Adjusts padding, font-size, layout strategy and small responsive hides
-*/
-.page.student-profiles .table-container table,
-.page.faculty-profiles .data-table {
-  table-layout: auto !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-
-.page.student-profiles .table-container th,
-.page.student-profiles .table-container td,
-.page.faculty-profiles .data-table th,
-.page.faculty-profiles .data-table td {
-  padding: 4px 6px !important;
-  font-size: 11px !important;
-  vertical-align: middle !important;
-  white-space: normal !important; /* allow wrap */
-  overflow-wrap: anywhere !important;
-}
-
-/* Make action column compact */
-.page.student-profiles .table-container td:last-child,
-.page.faculty-profiles .data-table td:last-child {
-  white-space: nowrap !important;
-  width: 90px !important;
-}
-
-/* Header controls: ensure the component header actions align correctly without full imports */
-.page.student-profiles .profiles-header .profiles-actions,
-.page.student-profiles .page-header .profiles-actions,
-.page.faculty-profiles .page-header .header-actions,
-.page.faculty-profiles .top-controls {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
-  width: 100% !important;
-  background: #fff !important;
-  border-radius: 10px !important;
-  padding: 8px !important;
-}
-
-/* Responsive: progressively hide less-important columns to avoid horizontal scroll */
-@media (max-width: 1500px) {
-  .page.student-profiles .table-container th:nth-child(9),
-  .page.student-profiles .table-container td:nth-child(9),
-  .page.student-profiles .table-container th:nth-child(8),
-  .page.student-profiles .table-container td:nth-child(8),
-  .page.faculty-profiles .data-table th:nth-child(4),
-  .page.faculty-profiles .data-table td:nth-child(4),
-  .page.faculty-profiles .data-table th:nth-child(5),
-  .page.faculty-profiles .data-table td:nth-child(5) {
-    display: none !important;
+  .content {
+    flex: 1;
+    padding: 32px 32px 32px 32px;
+    background: #f5f6fa;
+    margin-left: 220px;
+    min-height: 100vh;
+    transition: margin-left 0.2s;
   }
 }
 
-@media (max-width: 1200px) {
-  .page.student-profiles .table-container th:nth-child(6),
-  .page.student-profiles .table-container td:nth-child(6),
-  .page.student-profiles .table-container th:nth-child(7),
-  .page.student-profiles .table-container td:nth-child(7),
-  .page.faculty-profiles .data-table th:nth-child(6),
-  .page.faculty-profiles .data-table td:nth-child(6) {
-    display: none !important;
+/* Dashboard */
+.page.dashboard {
+  padding: 20px;
+
+  h2 {
+    margin-bottom: 20px;
+    font-size: 24px;
+    font-weight: bold;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    font-size: 18px;
+    font-weight: bold;
   }
 }
 
-@media (max-width: 900px) {
-  .page.student-profiles .table-container,
-  .page.faculty-profiles .table-container {
-    overflow-x: auto !important;
+/* Faculty Profiles */
+.page.faculty-profiles {
+  padding: 20px;
+
+  h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+
+  form {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+
+    input, select, button {
+      display: block;
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+
+      &:hover {
+        background: #0056b3;
+      }
+    }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+    }
+
+    th {
+      background: #f4f4f4;
+    }
   }
 }
 
+/* Student Profiles */
+.page.student-profiles {
+  padding: 20px;
+
+  h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+
+  form {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+
+    input, select, button {
+      display: block;
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #28a745;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+
+      &:hover {
+        background: #1e7e34;
+      }
+    }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+    }
+
+    th {
+      background: #f4f4f4;
+    }
+  }
+}
+
+/* System Settings (Departments, Courses, Academic Years, Archives) */
+.page.system-settings {
+  padding: 20px;
+
+  h2 {
+    margin-bottom: 20px;
+    font-size: 24px;
+    font-weight: bold;
+  }
+
+  .section {
+    background: #fff;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+
+    h3 {
+      margin-bottom: 15px;
+      font-size: 18px;
+      color: #2c3e50;
+    }
+
+    .form-inline {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+
+      input, select {
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        flex: 1;
+      }
+
+      button {
+        padding: 8px 14px;
+        background: #27ae60;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+
+        &:hover {
+          background: #219150;
+        }
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+
+      th, td {
+        border: 1px solid #ddd;
+        padding: 10px;
+        text-align: left;
+      }
+
+      th {
+        background: #f4f4f4;
+      }
+
+      tr:nth-child(even) {
+        background: #fafafa;
+      }
+    }
+  }
+}
+
+/* MyProfile */
+.page.my-profile {
+  padding: 20px;
+
+  h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+
+  .profile-card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    max-width: 600px;
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+
+      &.save {
+        background: #007bff;
+        color: #fff;
+
+        &:hover {
+          background: #0056b3;
+        }
+      }
+
+      &.password {
+        background: #e67e22;
+        color: #fff;
+
+        &:hover {
+          background: #ca6f1e;
+        }
+      }
+    }
+  }
+}

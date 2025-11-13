@@ -28,6 +28,12 @@ function SystemSettings() {
     // Academic year form state
         const [yearForm, setYearForm] = useState({ year: "", active: false });
         const [yearEnrollments, setYearEnrollments] = useState({ students: [], faculties: [], enrollAllStudents: false });
+    // grouping / UI state for pickers (folder-like groups by academic year)
+    const [expandedStudentGroups, setExpandedStudentGroups] = useState({});
+    const [expandedFacultyGroups, setExpandedFacultyGroups] = useState({});
+    // top-level folder open state (Students and Faculties folders)
+    const [studentsFolderOpen, setStudentsFolderOpen] = useState(false);
+    const [facultiesFolderOpen, setFacultiesFolderOpen] = useState(false);
         const [yearModalState, setYearModalState] = useState({ loading: false, message: null, error: null });
         const [yearErrors, setYearErrors] = useState(null);
         const [studentsFilter, setStudentsFilter] = useState('');
@@ -449,8 +455,22 @@ function SystemSettings() {
         try {
             const res = await apiFetch(path, { method: 'POST', credentials: 'same-origin' });
             if (!res.ok) throw new Error('Restore failed');
+            // Try to get created/restored record from response (backend now returns it for students)
+            const payload = res.ok ? await res.json() : null;
+
             // Refresh data to reflect restored item
             await loadData();
+            // Notify other components so they can refresh their lists without a full page reload
+            try {
+                switch (type) {
+                    case 'students': window.dispatchEvent(new CustomEvent('student-restored', { detail: { id: payload?.id || id, record: payload } })); break;
+                    case 'faculties': window.dispatchEvent(new CustomEvent('faculty-restored', { detail: { id: payload?.id || id, record: payload } })); break;
+                    case 'courses': window.dispatchEvent(new CustomEvent('course-restored', { detail: { id: payload?.id || id, record: payload } })); break;
+                    case 'departments': window.dispatchEvent(new CustomEvent('department-restored', { detail: { id: payload?.id || id, record: payload } })); break;
+                    case 'years': window.dispatchEvent(new CustomEvent('academic-year-restored', { detail: { id: payload?.id || id, record: payload } })); break;
+                    default: break;
+                }
+            } catch (e) { /* ignore event dispatch errors */ }
         } catch (err) {
             console.error(err);
             alert('Failed to restore item. See console for details.');
@@ -817,60 +837,147 @@ function SystemSettings() {
                                             <label className="checkbox-row"><input type="checkbox" checked={yearEnrollments.enrollAllStudents} onChange={(e) => setYearEnrollments(prev => ({ ...prev, enrollAllStudents: e.target.checked, students: e.target.checked ? students.map(s => s.id) : [] }))} /> Enroll all current students</label>
 
                                             <div className="picker-row">
-                                                <div className="picker picker--students">
-                                                    <div className="picker-header">
-                                                        <div className="picker-title">Select students</div>
-                                                        <div className="picker-controls">
-                                                            <input className="picker-search" placeholder="Search..." value={studentsFilter} onChange={(e) => setStudentsFilter(e.target.value)} />
-                                                            <button type="button" className="btn-small" onClick={() => { setYearEnrollments(prev => ({ ...prev, students: students.map(s => s.id), enrollAllStudents: true })); }}>Select all</button>
-                                                            <button type="button" className="btn-ghost" onClick={() => { setYearEnrollments(prev => ({ ...prev, students: [], enrollAllStudents: false })); }}>Clear</button>
-                                                        </div>
-                                                    </div>
-                                                    <div className="picker-list">
-                                                        {students.length === 0 ? <div className="muted">No students available</div> : (
-                                                            students.filter(s => `${s.name} ${s.email}`.toLowerCase().includes(studentsFilter.toLowerCase())).map(s => (
-                                                                <label key={s.id} className="picker-item">
-                                                                    <input type="checkbox" checked={yearEnrollments.students.includes(s.id)} onChange={(e) => {
-                                                                        const checked = e.target.checked;
-                                                                        setYearEnrollments(prev => {
-                                                                            const set = new Set(prev.students || []);
-                                                                            if (checked) set.add(s.id); else set.delete(s.id);
-                                                                            return { ...prev, students: Array.from(set), enrollAllStudents: false };
-                                                                        });
-                                                                    }} /> {s.name} {s.email ? `— ${s.email}` : ''}
-                                                                </label>
-                                                            ))
-                                                        )}
-                                                    </div>
-                                                    <div className="picker-count">{yearEnrollments.students.length} selected</div>
-                                                </div>
+                                                <div className={`folder folder--students ${studentsFolderOpen ? 'open' : 'closed'}`}>
+                                                    <button type="button" className={`folder-btn ${studentsFolderOpen ? 'open' : 'closed'}`} onClick={() => setStudentsFolderOpen(s => !s)} aria-expanded={studentsFolderOpen}>
+                                                        <svg className="folder-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                                            <path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v2h20V6a2 2 0 0 0-2-2h-8l-2-2zM2 10v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-8H2z" />
+                                                        </svg>
+                                                        <strong className="folder-title">Students</strong>
+                                                        <span className="folder-meta">{students.length} total</span>
+                                                    </button>
+                                                    {studentsFolderOpen && (
+                                                        <div className="folder-content">
+                                                            <div className="picker-header">
+                                                                <div className="picker-title">Select students</div>
+                                                                <div className="picker-controls">
+                                                                    <input className="picker-search" placeholder="Search..." value={studentsFilter} onChange={(e) => setStudentsFilter(e.target.value)} />
+                                                                    <button type="button" className="btn-small" onClick={() => { setYearEnrollments(prev => ({ ...prev, students: students.map(s => s.id), enrollAllStudents: true })); }}>Select all</button>
+                                                                    <button type="button" className="btn-ghost" onClick={() => { setYearEnrollments(prev => ({ ...prev, students: [], enrollAllStudents: false })); }}>Clear</button>
+                                                                </div>
+                                                            </div>
+                                                            <div className="picker-list">
+                                                        {students.length === 0 ? <div className="muted">No students available</div> : (() => {
+                                                            // group students by academic_year_id or academic_year.id, fallback to 'unassigned'
+                                                            const groups = {};
+                                                            students.forEach(s => {
+                                                                const k = s.academic_year_id ?? (s.academic_year && s.academic_year.id) ?? 'unassigned';
+                                                                const label = (s.academic_year && s.academic_year.year) || (years.find(y => String(y.id) === String(k))?.year) || 'Unassigned';
+                                                                if (!groups[k]) groups[k] = { label, items: [] };
+                                                                groups[k].items.push(s);
+                                                            });
 
-                                                <div className="picker picker--faculties">
-                                                    <div className="picker-header">
-                                                        <div className="picker-title">Select faculties</div>
-                                                        <div className="picker-controls">
-                                                            <input className="picker-search" placeholder="Search..." value={facultiesFilter} onChange={(e) => setFacultiesFilter(e.target.value)} />
-                                                            <button type="button" className="btn-small" onClick={() => { setYearEnrollments(prev => ({ ...prev, faculties: facultiesList.map(f => f.id) })); }}>Select all</button>
-                                                            <button type="button" className="btn-ghost" onClick={() => { setYearEnrollments(prev => ({ ...prev, faculties: [] })); }}>Clear</button>
+                                                            const keys = Object.keys(groups);
+                                                            if (!keys.length) return <div className="muted">No students available</div>;
+
+                                                            return keys.map((k) => {
+                                                                const group = groups[k];
+                                                                const visible = group.items.filter(s => `${s.name} ${s.email}`.toLowerCase().includes(studentsFilter.toLowerCase()));
+                                                                const expanded = !!expandedStudentGroups[k] || (Object.keys(expandedStudentGroups).length === 0 && k === keys[0]);
+                                                                return (
+                                                                    <div key={k} className="picker-group">
+                                                                        <div className="picker-group-header">
+                                                                            <button type="button" className="group-toggle" onClick={() => setExpandedStudentGroups(prev => ({ ...prev, [k]: !prev[k] }))} aria-expanded={expanded}>{expanded ? '▾' : '▸'}</button>
+                                                                            <strong className="group-label">{group.label}</strong>
+                                                                            <span className="group-count">{group.items.length}</span>
+                                                                            <div style={{ marginLeft: 'auto' }}>
+                                                                                <button type="button" className="btn-small" onClick={() => { setYearEnrollments(prev => ({ ...prev, students: Array.from(new Set([...(prev.students||[]), ...group.items.map(i => i.id)])), enrollAllStudents: false })); }}>Select all</button>
+                                                                                <button type="button" className="btn-ghost" onClick={() => { setYearEnrollments(prev => ({ ...prev, students: (prev.students||[]).filter(id => !group.items.find(i => String(i.id) === String(id))) })); }}>Clear</button>
+                                                                            </div>
+                                                                        </div>
+                                                                        {expanded && (
+                                                                            <div className="picker-group-list">
+                                                                                {visible.length === 0 ? <div className="muted">No students in this group</div> : visible.map(s => (
+                                                                                    <label key={s.id} className="picker-item">
+                                                                                        <input type="checkbox" checked={yearEnrollments.students.includes(s.id)} onChange={(e) => {
+                                                                                            const checked = e.target.checked;
+                                                                                            setYearEnrollments(prev => {
+                                                                                                const set = new Set(prev.students || []);
+                                                                                                if (checked) set.add(s.id); else set.delete(s.id);
+                                                                                                return { ...prev, students: Array.from(set), enrollAllStudents: false };
+                                                                                            });
+                                                                                        }} /> {s.name} {s.email ? `— ${s.email}` : ''}
+                                                                                    </label>
+                                                                                ))}
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            });
+                                                        })()}
                                                         </div>
+                                                        <div className="picker-count">{yearEnrollments.students.length} selected</div>
                                                     </div>
-                                                    <div className="picker-list">
-                                                        {facultiesList.length === 0 ? <div className="muted">No faculties available</div> : (
-                                                            facultiesList.filter(f => `${f.name} ${f.position}`.toLowerCase().includes(facultiesFilter.toLowerCase())).map(f => (
-                                                                <label key={f.id} className="picker-item">
-                                                                    <input type="checkbox" checked={yearEnrollments.faculties.includes(f.id)} onChange={(e) => {
-                                                                        const checked = e.target.checked;
-                                                                        setYearEnrollments(prev => {
-                                                                            const set = new Set(prev.faculties || []);
-                                                                            if (checked) set.add(f.id); else set.delete(f.id);
-                                                                            return { ...prev, faculties: Array.from(set) };
-                                                                        });
-                                                                    }} /> {f.name} {f.position ? `— ${f.position}` : ''}
-                                                                </label>
-                                                            ))
-                                                        )}
-                                                    </div>
-                                                    <div className="picker-count">{yearEnrollments.faculties.length} selected</div>
+                                                )}
+                                            </div>
+
+                                                <div className={`folder folder--faculties ${facultiesFolderOpen ? 'open' : 'closed'}`}>
+                                                    <button type="button" className={`folder-btn ${facultiesFolderOpen ? 'open' : 'closed'}`} onClick={() => setFacultiesFolderOpen(s => !s)} aria-expanded={facultiesFolderOpen}>
+                                                        <svg className="folder-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                                            <path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v2h20V6a2 2 0 0 0-2-2h-8l-2-2zM2 10v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-8H2z" />
+                                                        </svg>
+                                                        <strong className="folder-title">Faculties</strong>
+                                                        <span className="folder-meta">{facultiesList.length} total</span>
+                                                    </button>
+                                                    {facultiesFolderOpen && (
+                                                        <div className="folder-content">
+                                                            <div className="picker-header">
+                                                                <div className="picker-title">Select faculties</div>
+                                                                <div className="picker-controls">
+                                                                    <input className="picker-search" placeholder="Search..." value={facultiesFilter} onChange={(e) => setFacultiesFilter(e.target.value)} />
+                                                                    <button type="button" className="btn-small" onClick={() => { setYearEnrollments(prev => ({ ...prev, faculties: facultiesList.map(f => f.id) })); }}>Select all</button>
+                                                                    <button type="button" className="btn-ghost" onClick={() => { setYearEnrollments(prev => ({ ...prev, faculties: [] })); }}>Clear</button>
+                                                                </div>
+                                                            </div>
+                                                            <div className="picker-list">
+                                                        {facultiesList.length === 0 ? <div className="muted">No faculties available</div> : (() => {
+                                                            const groups = {};
+                                                            facultiesList.forEach(f => {
+                                                                const k = f.academic_year_id ?? (f.academic_year && f.academic_year.id) ?? 'unassigned';
+                                                                const label = (f.academic_year && f.academic_year.year) || (years.find(y => String(y.id) === String(k))?.year) || 'Unassigned';
+                                                                if (!groups[k]) groups[k] = { label, items: [] };
+                                                                groups[k].items.push(f);
+                                                            });
+                                                            const keys = Object.keys(groups);
+                                                            if (!keys.length) return <div className="muted">No faculties available</div>;
+                                                            return keys.map((k) => {
+                                                                const group = groups[k];
+                                                                const visible = group.items.filter(f => `${f.name} ${f.position}`.toLowerCase().includes(facultiesFilter.toLowerCase()));
+                                                                const expanded = !!expandedFacultyGroups[k] || (Object.keys(expandedFacultyGroups).length === 0 && k === keys[0]);
+                                                                return (
+                                                                    <div key={k} className={`picker-group ${expanded ? 'expanded' : 'collapsed'}`}>
+                                                                        <div className="picker-group-header" role="button" tabIndex={0} onClick={() => setExpandedFacultyGroups(prev => ({ ...prev, [k]: !prev[k] }))} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpandedFacultyGroups(prev => ({ ...prev, [k]: !prev[k] })); } }}>
+                                                                            <button type="button" className="group-toggle" onClick={(e) => { e.stopPropagation(); setExpandedFacultyGroups(prev => ({ ...prev, [k]: !prev[k] })); }} aria-expanded={expanded}>{expanded ? '▾' : '▸'}</button>
+                                                                            <strong className="group-label">{group.label}</strong>
+                                                                            <span className="group-count">{group.items.length}</span>
+                                                                            <div style={{ marginLeft: 'auto' }}>
+                                                                                <button type="button" className="btn-small" onClick={(e) => { e.stopPropagation(); setYearEnrollments(prev => ({ ...prev, faculties: Array.from(new Set([...(prev.faculties||[]), ...group.items.map(i => i.id)])) })); }}>Select all</button>
+                                                                                <button type="button" className="btn-ghost" onClick={(e) => { e.stopPropagation(); setYearEnrollments(prev => ({ ...prev, faculties: (prev.faculties||[]).filter(id => !group.items.find(i => String(i.id) === String(id))) })); }}>Clear</button>
+                                                                            </div>
+                                                                        </div>
+                                                                        {expanded && (
+                                                                            <div className="picker-group-list">
+                                                                                {visible.length === 0 ? <div className="muted">No faculties in this group</div> : visible.map(f => (
+                                                                                    <label key={f.id} className="picker-item">
+                                                                                        <input type="checkbox" checked={yearEnrollments.faculties.includes(f.id)} onChange={(e) => {
+                                                                                            const checked = e.target.checked;
+                                                                                            setYearEnrollments(prev => {
+                                                                                                const set = new Set(prev.faculties || []);
+                                                                                                if (checked) set.add(f.id); else set.delete(f.id);
+                                                                                                return { ...prev, faculties: Array.from(set) };
+                                                                                            });
+                                                                                        }} /> {f.name} {f.position ? `— ${f.position}` : ''}
+                                                                                    </label>
+                                                                                ))}
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            });
+                                                        })()}
+                                                            </div>
+                                                            <div className="picker-count">{yearEnrollments.faculties.length} selected</div>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>

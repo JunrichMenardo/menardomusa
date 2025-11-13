@@ -10,6 +10,6 @@ class ArchivedStudent extends Model
     use HasFactory;
 
     protected $fillable = [
-        'student_id', 'name', 'email', 'gender', 'course', 'year_level', 'phone'
+        'student_id', 'name', 'email', 'gender', 'course', 'year_level', 'phone', 'department_id', 'birthdate', 'academic_year_id', 'created_at', 'updated_at'
     ];
 }

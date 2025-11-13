@@ -36,32 +36,50 @@ function Login({ onLogin }) {
   };
 
   return (
-    <div className="auth-page">
-      <h2>Login</h2>
-      {message && <p className="message">{message}</p>}
-      <form onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label>Email:</label>
-          <input
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-            required
-          />
+    <div className="auth-page-wrapper">
+      <div className="auth-page">
+        <div className="brand-icon">
+          <div className="brand-shape" aria-hidden="true">
+            {/* Inline SVG school/graduation icon to avoid relying on external icon fonts */}
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <path d="M12 2L1 7l11 5 9-4.09V17a1 1 0 0 1-1 1h-3v2h4a1 1 0 0 0 1-1V7L12 2z" fill="#ffffff"/>
+              <path d="M6 12v4a2 2 0 0 0 2 2h8v-2H8v-4l4 2 4-2v2" fill="#ffffff" opacity="0.9"/>
+            </svg>
+          </div>
         </div>
-        <div className="form-group">
-          <label>Password:</label>
-          <input
-            type="password"
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <button type="submit">Login</button>
-      </form>
+
+        <h3 className="welcome">Welcome Back</h3>
+        <p className="subtitle">Student & Faculty Profile Management System</p>
+
+        {message && <p className="message">{message}</p>}
+
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label>Username</label>
+            <input
+              type="email"
+              name="email"
+              value={form.email}
+              onChange={handleChange}
+              placeholder="Enter your username"
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label>Password</label>
+            <input
+              type="password"
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              placeholder="Enter your password"
+              required
+            />
+          </div>
+
+          <button type="submit" className="btn-signin"><i className="fas fa-sign-in-alt"></i> Sign In</button>
+        </form>
+      </div>
     </div>
   );
 }

@@ -1,71 +1,110 @@
-/* Fullscreen auth wrapper: center the card and paint the background like the sidebar */
+/* Fullscreen background with gradient */
 .auth-page-wrapper {
-  min-height: 100vh;
+  /* Make the wrapper fill the viewport and center the card exactly in the middle */
+  position: fixed;
+  inset: 0; /* top:0; right:0; bottom:0; left:0 */
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--sidebar-color, #2c3e50); /* match the sidebar */
-  padding: 24px;
+  padding: 48px 20px;
+  /* Use the navbar color if defined, otherwise fall back to sidebar color, then a sensible default */
+  background: var(--navbar-color, var(--sidebar-color, #2c3e50));
 }
 
 .auth-page {
   width: 100%;
-  max-width: 420px;
+  max-width: 620px;
   margin: 0 auto;
-  padding: 28px;
+  padding: 48px 56px;
   background: #ffffff;
-  border-radius: 10px;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.12);
-
-  h2 {
-    text-align: center;
-    margin-bottom: 20px;
-    font-size: 22px;
-    font-weight: 700;
-    color: #162229;
-  }
-
-  .message {
-    text-align: center;
-    margin-bottom: 15px;
-    padding: 10px;
-    border-radius: 6px;
-    background: #f1f8ff;
-    color: #2c3e50;
-  }
-
-  .form-group {
-    margin-bottom: 15px;
-
-    label {
-      display: block;
-      margin-bottom: 6px;
-      font-weight: bold;
-    }
-
-    input {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-    }
-  }
-
-  button {
-    width: 100%;
-    padding: 12px;
-    background: #3498db;
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-
-    &:hover {
-      background: #2980b9;
-    }
-  }
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(15,23,42,0.25);
+  text-align: center;
 }
 
-/* Utility: when rendering the Login component, wrap it with .auth-page-wrapper
-   e.g., <div className="auth-page-wrapper"><Login/></div> */
+.brand-icon { margin-bottom: 18px; }
+.brand-shape {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 10px auto;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%), linear-gradient(135deg,#3f62ff 0%, #6b4bff 100%);
+  box-shadow: 0 8px 28px rgba(59,50,128,0.18);
+  color: #ffffff;
+  font-size: 26px;
+}
+
+.welcome {
+  margin: 6px 0 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #1f2d3d;
+}
+
+.auth-page .subtitle {
+  margin: 0 0 22px 0;
+  color: #7b8aa3;
+  font-size: 14px;
+}
+
+.auth-page .message {
+  text-align: center;
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(241,248,255,0.9);
+  color: #1f2d3d;
+}
+
+.auth-page .form-group {
+  margin-bottom: 18px;
+  text-align: left;
+
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #374151;
+  }
+
+  input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(15,23,42,0.06);
+    background: #f5f7fa;
+    font-size: 14px;
+    color: #1f2d3d;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  input::placeholder { color: #9aa3ad; }
+}
+
+.btn-signin {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  border: none;
+  color: #fff;
+  font-weight: 700;
+  background: linear-gradient(90deg, #2f6ef3 0%, #6b4bff 100%);
+  box-shadow: 0 10px 30px rgba(46,110,243,0.18);
+  cursor: pointer;
+  font-size: 16px;
+}
+.btn-signin i { font-size: 16px; }
+.btn-signin:hover { transform: translateY(-1px); box-shadow: 0 12px 34px rgba(46,110,243,0.22); }
+
+@media (max-width: 720px) {
+  .auth-page { padding: 28px 20px; border-radius: 12px; }
+  .brand-shape { width: 60px; height: 60px; }
+}
+
+/* Utility: wrap the Login component with .auth-page-wrapper */
